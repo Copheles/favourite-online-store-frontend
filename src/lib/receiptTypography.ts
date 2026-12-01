@@ -25,7 +25,7 @@ export function buildReceiptTypographyVars(
   const mul = FONT_SIZE_MULTIPLIER[fontSize];
 
   const fontBase = scaleByPaper(paperWidthMm, 10.5, 13) * mul;
-  const fontShopName = scaleByPaper(paperWidthMm, 12.5, 17.5) * mul;
+  const fontShopName = scaleByPaper(paperWidthMm, 11.5, 15) * mul;
   const fontShopLine = scaleByPaper(paperWidthMm, 8.5, 11) * mul;
   const fontMeta = scaleByPaper(paperWidthMm, 9.5, 12.5) * mul;
   const fontItems = fontMeta;
