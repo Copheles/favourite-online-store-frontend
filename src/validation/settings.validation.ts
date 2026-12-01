@@ -110,6 +110,10 @@ export const RECEIPT_PAPER_MODES = [
 ] as const;
 export type ReceiptPaperMode = (typeof RECEIPT_PAPER_MODES)[number];
 
+export const RECEIPT_FONT_SIZE_OPTIONS = ["small", "medium", "large"] as const;
+export type ReceiptFontSizeOption =
+  (typeof RECEIPT_FONT_SIZE_OPTIONS)[number];
+
 export const getReceiptPaperSchema = (t: (key: string) => string) =>
   z.object({
     mode: z.enum(RECEIPT_PAPER_MODES),
@@ -117,6 +121,7 @@ export const getReceiptPaperSchema = (t: (key: string) => string) =>
       .number({ message: t("pos.validation.numberRequired") })
       .min(30, t("pos.validation.paperWidthRange"))
       .max(120, t("pos.validation.paperWidthRange")),
+    fontSize: z.enum(RECEIPT_FONT_SIZE_OPTIONS),
   });
 
 export type ReceiptPaperFormValues = z.infer<

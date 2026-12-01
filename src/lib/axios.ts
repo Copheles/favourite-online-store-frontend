@@ -6,7 +6,7 @@ import { getDeviceId } from "@/lib/deviceId";
 // Local dev falls back to the backend on localhost:3000.
 const API_BASE_URL =
   import.meta.env.VITE_API_URL?.trim() ||
-  (import.meta.env.PROD ? "https://api.copheles.online" : "http://localhost:3000");
+  (import.meta.env.PROD ? "https://api.copheles.online" : "http://localhost:4000");
 
 function usesDirectNgrok(baseUrl: string): boolean {
   if (!baseUrl.includes("ngrok")) return false;

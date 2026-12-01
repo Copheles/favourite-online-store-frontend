@@ -18,8 +18,13 @@ import { updateCurrentBranchShopInfo } from "@/apis/branch.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/hooks/useBranch";
 import { useAdminMutations } from "@/hooks/useAdmin";
+import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
+import { RECEIPT_PREVIEW_SAMPLE } from "@/components/receipt/receiptPreviewSample";
 import { useReceiptPrintSettings } from "@/hooks/useReceiptPrintSettings";
-import { FALLBACK_PAPER_WIDTH_MM } from "@/lib/printSettingsStorage";
+import {
+  FALLBACK_PAPER_WIDTH_MM,
+  resolvePaperWidthMm,
+} from "@/lib/printSettingsStorage";
 import {
   formValuesToSetting,
   settingToFormValues,
@@ -198,17 +203,41 @@ function LocalDeviceSettingsSection({
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [savedLocally, setSavedLocally] = useState(false);
-  const { setting, paperWidthMm, shopDefaultWidthMm, save, reset } =
+  const { setting, fontSize, paperWidthMm, shopDefaultWidthMm, save, reset } =
     useReceiptPrintSettings();
 
   const schema = useMemo(() => getReceiptPaperSchema(t), [t]);
 
   const form = useForm<ReceiptPaperFormValues>({
     resolver: zodResolver(schema),
-    values: settingToFormValues(setting),
+    values: settingToFormValues(setting, fontSize),
   });
 
   const mode = form.watch("mode");
+  const watchedFontSize = form.watch("fontSize");
+  const watchedCustomWidth = form.watch("customWidthMm");
+  const previewPaperWidthMm = useMemo(
+    () =>
+      resolvePaperWidthMm(
+        formValuesToSetting({
+          mode,
+          customWidthMm: watchedCustomWidth,
+          fontSize: watchedFontSize,
+        }),
+        shopDefaultWidthMm,
+      ),
+    [mode, watchedCustomWidth, watchedFontSize, shopDefaultWidthMm],
+  );
+  const previewIsA4 = mode === "a4";
+
+  const fontSizeOptions = useMemo(
+    () => [
+      { value: "small", label: t("pos.settings.receiptFontSizeSmall") },
+      { value: "medium", label: t("pos.settings.receiptFontSizeMedium") },
+      { value: "large", label: t("pos.settings.receiptFontSizeLarge") },
+    ],
+    [t],
+  );
 
   const paperModeOptions = useMemo(
     () => [
@@ -244,7 +273,10 @@ function LocalDeviceSettingsSection({
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit((values) => {
-            save(formValuesToSetting(values));
+            save({
+              paper: formValuesToSetting(values),
+              fontSize: values.fontSize,
+            });
             setSavedLocally(true);
           })}
           className="mx-auto max-w-md space-y-3"
@@ -254,6 +286,12 @@ function LocalDeviceSettingsSection({
             name="mode"
             label={t("pos.settings.receiptPaperWidth")}
             options={paperModeOptions}
+          />
+          <FormSelect
+            control={form.control}
+            name="fontSize"
+            label={t("pos.settings.receiptFontSize")}
+            options={fontSizeOptions}
           />
           {mode === "custom" && (
             <FormTextField
@@ -269,6 +307,23 @@ function LocalDeviceSettingsSection({
           <p className="text-xs text-muted-foreground">
             {t("pos.settings.receiptPaperWidthHint")}
           </p>
+          <p className="text-xs text-muted-foreground whitespace-pre-line">
+            {t("pos.settings.receiptPrintDialogHint")}
+          </p>
+          <div className="space-y-2 pt-2">
+            <p className="text-sm font-semibold">
+              {t("pos.settings.receiptPreviewLabel")}
+            </p>
+            <ReceiptTicket
+              receipt={RECEIPT_PREVIEW_SAMPLE}
+              printRoot={false}
+              printOverride={{
+                paperWidthMm: previewPaperWidthMm,
+                isA4: previewIsA4,
+                fontSize: watchedFontSize,
+              }}
+            />
+          </div>
           {savedLocally && (
             <SuccessNote message={t("pos.settings.deviceSettingsSaved")} />
           )}

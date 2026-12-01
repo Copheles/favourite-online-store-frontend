@@ -8,6 +8,16 @@ export const RECEIPT_PAPER_LIMITS = {
 export const A4_WIDTH_MM = 210;
 export const FALLBACK_PAPER_WIDTH_MM = 58;
 
+export type ReceiptFontSize = "small" | "medium" | "large";
+
+export const RECEIPT_FONT_SIZES: ReceiptFontSize[] = [
+  "small",
+  "medium",
+  "large",
+];
+
+export const DEFAULT_RECEIPT_FONT_SIZE: ReceiptFontSize = "medium";
+
 export type ReceiptPaperSetting =
   | { kind: "shopDefault" }
   | { kind: "thermal"; widthMm: number }
@@ -17,6 +27,16 @@ export const DEFAULT_RECEIPT_PAPER_SETTING: ReceiptPaperSetting = {
   kind: "shopDefault",
 };
 
+export type ReceiptPrintPreferences = {
+  paper: ReceiptPaperSetting;
+  fontSize: ReceiptFontSize;
+};
+
+export const DEFAULT_RECEIPT_PRINT_PREFERENCES: ReceiptPrintPreferences = {
+  paper: DEFAULT_RECEIPT_PAPER_SETTING,
+  fontSize: DEFAULT_RECEIPT_FONT_SIZE,
+};
+
 export function clampThermalWidthMm(value: number): number {
   return Math.min(
     Math.max(Math.round(value), RECEIPT_PAPER_LIMITS.minWidthMm),
@@ -24,45 +44,88 @@ export function clampThermalWidthMm(value: number): number {
   );
 }
 
-function parseSetting(raw: string): ReceiptPaperSetting | null {
+function parsePaperSetting(parsed: unknown): ReceiptPaperSetting | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const record = parsed as Partial<ReceiptPaperSetting>;
+  if (record.kind === "shopDefault" || record.kind === "a4") {
+    return { kind: record.kind };
+  }
+  if (record.kind === "thermal") {
+    const widthMm = Number((parsed as { widthMm?: unknown }).widthMm);
+    if (!Number.isFinite(widthMm)) return null;
+    return { kind: "thermal", widthMm: clampThermalWidthMm(widthMm) };
+  }
+  return null;
+}
+
+function parseFontSize(raw: unknown): ReceiptFontSize {
+  if (raw === "small" || raw === "medium" || raw === "large") return raw;
+  return DEFAULT_RECEIPT_FONT_SIZE;
+}
+
+function parseStoredPayload(raw: string): ReceiptPrintPreferences | null {
   try {
-    const parsed = JSON.parse(raw) as Partial<ReceiptPaperSetting> | null;
+    const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return null;
-    if (parsed.kind === "shopDefault" || parsed.kind === "a4") {
-      return { kind: parsed.kind };
+
+    if ("paper" in (parsed as object)) {
+      const obj = parsed as {
+        paper?: unknown;
+        fontSize?: unknown;
+      };
+      const paper = parsePaperSetting(obj.paper);
+      if (!paper) return null;
+      return {
+        paper,
+        fontSize: parseFontSize(obj.fontSize),
+      };
     }
-    if (parsed.kind === "thermal") {
-      const widthMm = Number((parsed as { widthMm?: unknown }).widthMm);
-      if (!Number.isFinite(widthMm)) return null;
-      return { kind: "thermal", widthMm: clampThermalWidthMm(widthMm) };
-    }
-    return null;
+
+    const paper = parsePaperSetting(parsed);
+    if (!paper) return null;
+    return { paper, fontSize: DEFAULT_RECEIPT_FONT_SIZE };
   } catch {
     return null;
   }
 }
 
-export function getStoredReceiptPaper(): ReceiptPaperSetting {
+export function getStoredReceiptPrintPreferences(): ReceiptPrintPreferences {
   try {
     const raw = localStorage.getItem(RECEIPT_PAPER_KEY);
-    if (!raw) return DEFAULT_RECEIPT_PAPER_SETTING;
-    return parseSetting(raw) ?? DEFAULT_RECEIPT_PAPER_SETTING;
+    if (!raw) return DEFAULT_RECEIPT_PRINT_PREFERENCES;
+    return parseStoredPayload(raw) ?? DEFAULT_RECEIPT_PRINT_PREFERENCES;
   } catch {
-    return DEFAULT_RECEIPT_PAPER_SETTING;
+    return DEFAULT_RECEIPT_PRINT_PREFERENCES;
   }
 }
 
-export function saveReceiptPaper(value: ReceiptPaperSetting) {
-  const normalized: ReceiptPaperSetting =
-    value.kind === "thermal"
-      ? { kind: "thermal", widthMm: clampThermalWidthMm(value.widthMm) }
-      : value;
+/** @deprecated use getStoredReceiptPrintPreferences */
+export function getStoredReceiptPaper(): ReceiptPaperSetting {
+  return getStoredReceiptPrintPreferences().paper;
+}
+
+export function saveReceiptPrintPreferences(prefs: ReceiptPrintPreferences) {
+  const normalized: ReceiptPrintPreferences = {
+    paper:
+      prefs.paper.kind === "thermal"
+        ? {
+            kind: "thermal",
+            widthMm: clampThermalWidthMm(prefs.paper.widthMm),
+          }
+        : prefs.paper,
+    fontSize: parseFontSize(prefs.fontSize),
+  };
 
   try {
     localStorage.setItem(RECEIPT_PAPER_KEY, JSON.stringify(normalized));
   } catch {
     // ignore quota errors
   }
+}
+
+export function saveReceiptPaper(value: ReceiptPaperSetting) {
+  const current = getStoredReceiptPrintPreferences();
+  saveReceiptPrintPreferences({ ...current, paper: value });
 }
 
 export function clearReceiptPaper() {

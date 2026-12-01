@@ -1,4 +1,7 @@
-import type { ReceiptPaperSetting } from "@/lib/printSettingsStorage";
+import type {
+  ReceiptFontSize,
+  ReceiptPaperSetting,
+} from "@/lib/printSettingsStorage";
 import {
   RECEIPT_PAPER_WIDTH_PRESETS,
   type ReceiptPaperFormValues,
@@ -6,22 +9,26 @@ import {
 
 export function settingToFormValues(
   setting: ReceiptPaperSetting,
+  fontSize: ReceiptFontSize,
 ): ReceiptPaperFormValues {
-  if (setting.kind === "a4") {
-    return { mode: "a4", customWidthMm: 80 };
-  }
-  if (setting.kind === "thermal") {
-    const preset = RECEIPT_PAPER_WIDTH_PRESETS.find(
-      (width) => width === setting.widthMm,
-    );
-    return preset
-      ? {
-          mode: String(preset) as ReceiptPaperFormValues["mode"],
-          customWidthMm: 80,
-        }
-      : { mode: "custom", customWidthMm: setting.widthMm };
-  }
-  return { mode: "shopDefault", customWidthMm: 80 };
+  const base = (() => {
+    if (setting.kind === "a4") {
+      return { mode: "a4" as const, customWidthMm: 80 };
+    }
+    if (setting.kind === "thermal") {
+      const preset = RECEIPT_PAPER_WIDTH_PRESETS.find(
+        (width) => width === setting.widthMm,
+      );
+      return preset
+        ? {
+            mode: String(preset) as ReceiptPaperFormValues["mode"],
+            customWidthMm: 80,
+          }
+        : { mode: "custom" as const, customWidthMm: setting.widthMm };
+    }
+    return { mode: "shopDefault" as const, customWidthMm: 80 };
+  })();
+  return { ...base, fontSize };
 }
 
 export function formValuesToSetting(

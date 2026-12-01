@@ -1,3 +1,4 @@
+import "./receipt-fonts.css";
 import "./receipt-print.css";
 
 import { useMemo, type CSSProperties } from "react";
@@ -11,6 +12,8 @@ import {
 } from "@/components/receipt/receiptCopy";
 import { ReceiptPrintStyle } from "@/components/receipt/ReceiptPrintStyle";
 import { useReceiptPrintSettings } from "@/hooks/useReceiptPrintSettings";
+import { buildReceiptTypographyVars } from "@/lib/receiptTypography";
+import type { ReceiptFontSize } from "@/lib/printSettingsStorage";
 import { cn } from "@/lib/utils";
 
 type ReceiptTicketProps = {
@@ -18,6 +21,12 @@ type ReceiptTicketProps = {
   className?: string;
   /** When true, wraps with #receipt-print for window.print isolation */
   printRoot?: boolean;
+  /** Live preview overrides (Settings) */
+  printOverride?: {
+    paperWidthMm?: number;
+    isA4?: boolean;
+    fontSize?: ReceiptFontSize;
+  };
 };
 
 /** Paper voucher style: `17:34 18-07-26` */
@@ -46,8 +55,12 @@ export function ReceiptTicket({
   receipt,
   className,
   printRoot = true,
+  printOverride,
 }: ReceiptTicketProps) {
-  const { paperWidthMm, isA4 } = useReceiptPrintSettings();
+  const stored = useReceiptPrintSettings();
+  const paperWidthMm = printOverride?.paperWidthMm ?? stored.paperWidthMm;
+  const isA4 = printOverride?.isA4 ?? stored.isA4;
+  const fontSize = printOverride?.fontSize ?? stored.fontSize;
   const printTime = useMemo(
     () => new Date(),
     [receipt.invoiceNumber, receipt.orderNumber, receipt.orderId],
@@ -71,6 +84,7 @@ export function ReceiptTicket({
   const phoneLine = (receipt.shopInfo.phone ?? "").trim();
   const receiptStyle = {
     "--receipt-paper-width": `${paperWidthMm}mm`,
+    ...buildReceiptTypographyVars(paperWidthMm, fontSize),
     maxWidth: isA4 ? "100%" : `${paperWidthMm}mm`,
   } as CSSProperties;
 

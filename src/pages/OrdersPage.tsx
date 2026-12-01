@@ -38,6 +38,7 @@ import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { OrderStatusBadge } from "@/components/shared/pos/OrderStatusBadge";
 import { ExchangeOrderModal } from "@/components/forms/ExchangeOrderModal";
 import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
+import { printWhenFontsReady } from "@/lib/printWhenFontsReady";
 import { useUrlEnumParam, useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -613,11 +614,14 @@ export function OrdersPage() {
               <Button
                 className="mt-4 w-full"
                 variant="outline"
-                onClick={() => window.print()}
+                onClick={() => void printWhenFontsReady()}
               >
                 <Printer className="size-4" />
                 {t("pos.orders.print")}
               </Button>
+              <p className="mt-2 text-center text-xs text-muted-foreground whitespace-pre-line">
+                {t("pos.settings.receiptPrintDialogHint")}
+              </p>
             </>
           )}
         </PosModal>

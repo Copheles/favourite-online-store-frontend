@@ -17,6 +17,7 @@ import { PosModal } from "@/components/shared/pos/PosModal";
 import { RestockModal } from "@/components/shared/pos/RestockModal";
 import { OrderStatusBadge } from "@/components/shared/pos/OrderStatusBadge";
 import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
+import { printWhenFontsReady } from "@/lib/printWhenFontsReady";
 import {
   LoadingState,
   PageHeader,
@@ -1009,13 +1010,18 @@ function SaleSuccessScreen({
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <Button
               variant="outline"
-              onClick={() => window.print()}
+              onClick={() => void printWhenFontsReady()}
               disabled={!receiptQuery.data}
             >
               {t("pos.orders.print")}
             </Button>
             <Button onClick={onNewSale}>{t("pos.sale.newSale")}</Button>
           </div>
+          {receiptQuery.data && (
+            <p className="mt-2 text-center text-xs text-muted-foreground whitespace-pre-line">
+              {t("pos.settings.receiptPrintDialogHint")}
+            </p>
+          )}
         </div>
       </div>
     </PosPageShell>
