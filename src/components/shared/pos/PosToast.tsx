@@ -9,7 +9,14 @@ export interface PosToastItem {
   id: string;
   type: PosToastType;
   message: string;
+  dedupeKey?: string;
 }
+
+export type ShowToastOptions = {
+  durationMs?: number;
+  /** Replaces any existing toast with the same key (avoids duplicate messages). */
+  dedupeKey?: string;
+};
 
 const TOAST_DURATION_MS = 3500;
 
@@ -35,7 +42,7 @@ export function usePosToast() {
   }, []);
 
   const showToast = useCallback(
-    (type: PosToastType, message: string) => {
+    (type: PosToastType, message: string, options?: ShowToastOptions) => {
       const key = `${type}:${message}`;
       const now = Date.now();
       if (
@@ -47,11 +54,34 @@ export function usePosToast() {
       recentToastRef.current = { key, at: now };
 
       const id = `${now}-${Math.random().toString(36).slice(2, 9)}`;
-      setToasts((prev) => [...prev, { id, type, message }]);
+      const durationMs = options?.durationMs ?? TOAST_DURATION_MS;
+
+      setToasts((prev) => {
+        const kept = options?.dedupeKey
+          ? prev.filter((toast) => {
+              if (toast.dedupeKey !== options.dedupeKey) return true;
+              const existingTimer = timersRef.current.get(toast.id);
+              if (existingTimer) {
+                window.clearTimeout(existingTimer);
+                timersRef.current.delete(toast.id);
+              }
+              return false;
+            })
+          : prev;
+        return [
+          ...kept,
+          {
+            id,
+            type,
+            message,
+            dedupeKey: options?.dedupeKey,
+          },
+        ];
+      });
 
       const timer = window.setTimeout(() => {
         dismiss(id);
-      }, TOAST_DURATION_MS);
+      }, durationMs);
       timersRef.current.set(id, timer);
     },
     [dismiss],

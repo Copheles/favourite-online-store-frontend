@@ -72,7 +72,16 @@
     "enterFullscreen": "Full screen",
     "exitFullscreen": "Full screen ထွက်ရန်",
     "branch": "ဆိုင်ခွဲ",
-    "selectBranch": "ဆိုင်ခွဲ ရွေးရန်"
+    "selectBranch": "ဆိုင်ခွဲ ရွေးရန်",
+    "branchSwitchConfirm": {
+      "title": "ဆိုင်ခွဲ ပြောင်းမလား။",
+      "body": "အရောင်း၊ စတော့နှင့် အစီရင်ခံစာများသည် ပြန်မပြောင်းမချင်း ဆိုင်ခွဲအသစ်ကို ပြသပါမည်။",
+      "currentLabel": "လက်ရှိ",
+      "newLabel": "အသစ်",
+      "cancel": "မပြောင်းပါ",
+      "confirm": "ပြောင်းမည်",
+      "toast": "ယခု {{name}} ({{code}}) တွင် ရှိနေပါသည်။"
+    }
   },
   "language": {
     "english": "English",

@@ -72,7 +72,16 @@
     "enterFullscreen": "Enter full screen",
     "exitFullscreen": "Exit full screen",
     "branch": "Branch",
-    "selectBranch": "Select branch"
+    "selectBranch": "Select branch",
+    "branchSwitchConfirm": {
+      "title": "Change branch?",
+      "body": "Sales, stock, and reports will use the new branch until you switch again.",
+      "currentLabel": "Current",
+      "newLabel": "New",
+      "cancel": "Cancel",
+      "confirm": "Change branch",
+      "toast": "You are now on {{name}} ({{code}})"
+    }
   },
   "language": {
     "english": "English",
