@@ -68,7 +68,7 @@
   line-height: var(--receipt-line-height-text);
   word-break: normal;
   overflow-wrap: normal;
-  text-align: center;
+  text-align: left;
 }
 
 .receipt-shop-line {
@@ -78,7 +78,7 @@
   line-height: var(--receipt-line-height-text);
   word-break: normal;
   overflow-wrap: normal;
-  text-align: center;
+  text-align: left;
 }
 
 .receipt-divider {
@@ -208,8 +208,7 @@
 }
 
 .receipt-total-row > span:first-child {
-  text-align: right;
-  padding-right: 1mm;
+  text-align: left;
 }
 
 .receipt-total-row > span:last-child {
