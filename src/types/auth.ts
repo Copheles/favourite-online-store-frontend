@@ -6,6 +6,9 @@ export interface Branch {
   code: string;
   address?: string | null;
   phone?: string | null;
+  invoiceFacebook?: string | null;
+  invoicePaymentInfo?: string | null;
+  invoiceFooterNote?: string | null;
 }
 
 export interface AuthUser {

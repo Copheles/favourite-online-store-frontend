@@ -385,6 +385,9 @@ function BranchReceiptInfoSettingsSection({
       name: currentBranch?.name ?? "",
       address: currentBranch?.address ?? "",
       phone: currentBranch?.phone ?? "",
+      invoiceFacebook: currentBranch?.invoiceFacebook ?? "",
+      invoicePaymentInfo: currentBranch?.invoicePaymentInfo ?? "",
+      invoiceFooterNote: currentBranch?.invoiceFooterNote ?? "",
     },
   });
 
@@ -430,6 +433,26 @@ function BranchReceiptInfoSettingsSection({
             name="phone"
             label={t("pos.settings.shopPhone")}
             placeholder={t("pos.settings.shopPhonePlaceholder")}
+          />
+          <FormTextField
+            control={form.control}
+            name="invoiceFacebook"
+            label={t("pos.settings.invoiceFacebook")}
+            placeholder={t("pos.settings.invoiceFacebookPlaceholder")}
+          />
+          <FormTextareaField
+            control={form.control}
+            name="invoicePaymentInfo"
+            label={t("pos.settings.invoicePaymentInfo")}
+            rows={3}
+            placeholder={t("pos.settings.invoicePaymentInfoPlaceholder")}
+          />
+          <FormTextareaField
+            control={form.control}
+            name="invoiceFooterNote"
+            label={t("pos.settings.invoiceFooterNote")}
+            rows={4}
+            placeholder={t("pos.settings.invoiceFooterNotePlaceholder")}
           />
           <p className="text-xs text-muted-foreground">
             {t("pos.settings.branchReceiptHint")}

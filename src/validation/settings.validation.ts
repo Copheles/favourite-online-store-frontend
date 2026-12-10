@@ -150,6 +150,21 @@ export const getBranchShopSettingsSchema = (t: (key: string) => string) =>
       .max(128, t("pos.validation.max128")),
     address: z.string().max(256, t("pos.validation.max128")).optional().or(z.literal("")),
     phone: z.string().max(64, t("pos.validation.max64")).optional().or(z.literal("")),
+    invoiceFacebook: z
+      .string()
+      .max(512, t("pos.validation.max128"))
+      .optional()
+      .or(z.literal("")),
+    invoicePaymentInfo: z
+      .string()
+      .max(512, t("pos.validation.max128"))
+      .optional()
+      .or(z.literal("")),
+    invoiceFooterNote: z
+      .string()
+      .max(1000, t("pos.validation.max128"))
+      .optional()
+      .or(z.literal("")),
   });
 
 export type BranchShopSettingsFormValues = z.infer<

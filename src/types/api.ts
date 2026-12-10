@@ -203,12 +203,18 @@ export interface OrderReceipt {
     address: string | null;
     phone: string | null;
     receiptPaperWidthMm?: number;
+    invoiceFacebook?: string | null;
+    invoicePaymentInfo?: string;
+    invoiceFooterNote?: string;
   };
   orderId: string;
   orderNumber?: string;
   invoiceNumber: string;
   dailySerial?: number;
   date: string;
+  orderDate?: string;
+  status?: OrderStatus;
+  paymentTypeLabel?: string;
   cashier?: OrderCashier | string | null;
   customer: OrderCustomer;
   isWalkIn?: boolean;
@@ -223,6 +229,9 @@ export interface OrderReceipt {
   }>;
   totals: OrderTotals;
   payments: OrderPayment[];
+  paidTotal?: number;
+  balanceDue?: number;
+  paymentStatus?: PaymentStatus;
   notes: string | null;
 }
 

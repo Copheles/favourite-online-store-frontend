@@ -36,11 +36,22 @@ import { getCustomer } from "@/apis/customer.api";
 import { useOrderReceipt } from "@/hooks/useOrders";
 import { useCheckout } from "@/hooks/usePos";
 import {
+  applyLineEdit,
+  calcLineTotal,
   calcNetTotal,
+  changeLineQuantityByDelta,
+  formatLinePriceBreakdown,
+  formatSegmentUnitLabel,
   getLineDiscount,
+  getLineEditPrefill,
   getLineFinalPrice,
   getUnitPrice,
+  lineHasPriceBreakdown,
+  lineQuantity,
+  lineTotal,
+  toCheckoutItems,
   type CartLine,
+  type LineEditInput,
 } from "@/lib/cart";
 import { formatDateTime, formatMoney, toMoney, todayISO } from "@/lib/format";
 import { getOrderNetTotal } from "@/lib/order";
@@ -172,11 +183,9 @@ export function SalePage() {
     const nextCart = cartRef.current
       .map((line) => {
         if (line.product.productId !== productId) return line;
-        const nextQty = line.quantity + delta;
-        if (nextQty <= 0) return null;
-        return { ...line, quantity: nextQty };
+        return changeLineQuantityByDelta(line, delta, line.product);
       })
-      .filter(Boolean) as CartLine[];
+      .filter((line): line is CartLine => line !== null);
 
     cartRef.current = nextCart;
     setCart(nextCart);
@@ -197,20 +206,27 @@ export function SalePage() {
     showToast("info", t("pos.sale.cartCleared"));
   }
 
-  function handleSaveLineEdit(
-    productId: string,
-    patch: { quantity: number; unitPrice: number; discount: number },
-  ) {
-    const nextCart = cartRef.current.map((line) =>
-      line.product.productId === productId
-        ? {
-            ...line,
-            quantity: patch.quantity,
-            unitPrice: patch.unitPrice,
-            discount: patch.discount,
-          }
-        : line,
+  function handleSaveLineEdit(productId: string, input: LineEditInput) {
+    const existing = cartRef.current.find(
+      (line) => line.product.productId === productId,
     );
+    if (!existing) {
+      setEditingProductId(null);
+      return;
+    }
+
+    const { line: updatedLine, changed } = applyLineEdit(existing, input);
+    if (!changed) {
+      setEditingProductId(null);
+      return;
+    }
+
+    const nextCart = updatedLine
+      ? cartRef.current.map((line) =>
+          line.product.productId === productId ? updatedLine : line,
+        )
+      : cartRef.current.filter((line) => line.product.productId !== productId);
+
     cartRef.current = nextCart;
     setCart(nextCart);
     setEditingProductId(null);
@@ -312,7 +328,7 @@ export function SalePage() {
   }
 
   const cartItemCount = useMemo(
-    () => cart.reduce((sum, line) => sum + line.quantity, 0),
+    () => cart.reduce((sum, line) => sum + lineQuantity(line), 0),
     [cart],
   );
 
@@ -344,12 +360,7 @@ export function SalePage() {
     checkoutMutation.mutate(
       {
         customerId: values.customerId || null,
-        items: cart.map((line) => ({
-          productId: line.product.productId,
-          quantity: line.quantity,
-          unitPrice: toMoney(getUnitPrice(line)) || getLineFinalPrice(line),
-          discount: toMoney(getLineDiscount(line)),
-        })),
+        items: toCheckoutItems(cart),
         status: isFutureOrderDate ? "COMPLETED" : values.status,
         paymentType: values.paymentType,
         paidAmount: values.paidAmount,
@@ -552,11 +563,25 @@ export function SalePage() {
                               </span>
                               <Pencil className="size-3 shrink-0 text-muted-foreground/60 group-hover:text-primary" />
                             </span>
-                            <span className="mt-0.5 flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-                              {formatMoney(getLineFinalPrice(line))}
-                              {getLineDiscount(line) > 0 && (
-                                <span className="text-[11px] text-muted-foreground/70 line-through">
-                                  {formatMoney(getUnitPrice(line))}
+                            <span className="mt-0.5 flex flex-col gap-0.5 text-xs tabular-nums text-muted-foreground">
+                              {lineHasPriceBreakdown(line) ? (
+                                <span
+                                  className="text-[11px] leading-snug text-muted-foreground/90"
+                                  title={t("pos.sale.cartPriceBreakdown")}
+                                >
+                                  <span className="sr-only">
+                                    {t("pos.sale.cartPriceBreakdown")}:{" "}
+                                  </span>
+                                  {formatLinePriceBreakdown(line, formatMoney)}
+                                </span>
+                              ) : (
+                                <span className="flex items-center gap-1.5">
+                                  {formatMoney(getLineFinalPrice(line))}
+                                  {getLineDiscount(line) > 0 && (
+                                    <span className="text-[11px] text-muted-foreground/70 line-through">
+                                      {formatMoney(getUnitPrice(line))}
+                                    </span>
+                                  )}
                                 </span>
                               )}
                             </span>
@@ -576,7 +601,7 @@ export function SalePage() {
                             <Minus className="size-3" />
                           </Button>
                           <span className="min-w-7 text-center text-sm font-semibold tabular-nums">
-                            {line.quantity}
+                            {lineQuantity(line)}
                           </span>
                           <Button
                             type="button"
@@ -592,7 +617,7 @@ export function SalePage() {
                         </div>
 
                         <p className="text-right text-sm font-semibold tabular-nums">
-                          {formatMoney(getLineFinalPrice(line) * line.quantity)}
+                          {formatMoney(calcLineTotal(line))}
                         </p>
 
                         <div className="flex justify-end">
@@ -702,16 +727,13 @@ function CartItemEditModal({
 }: {
   line: CartLine;
   onClose: () => void;
-  onSave: (patch: {
-    quantity: number;
-    unitPrice: number;
-    discount: number;
-  }) => void;
+  onSave: (input: LineEditInput) => void;
 }) {
   const { t } = useTranslation();
-  const [quantity, setQuantity] = useState(String(line.quantity));
-  const [unitPrice, setUnitPrice] = useState(String(getUnitPrice(line)));
-  const [discount, setDiscount] = useState(String(getLineDiscount(line)));
+  const prefill = useMemo(() => getLineEditPrefill(line), [line]);
+  const [quantity, setQuantity] = useState(String(lineQuantity(line)));
+  const [unitPrice, setUnitPrice] = useState(String(prefill.unitPrice));
+  const [discount, setDiscount] = useState(String(prefill.discount));
 
   const qtyNum = Math.floor(Number(quantity));
   const priceNum = Number(unitPrice);
@@ -733,8 +755,25 @@ function CartItemEditModal({
         : null;
 
   const hasError = Boolean(qtyError || priceError || discountError);
-  const lineTotal =
-    Math.max(priceNum - discountNum, 0) * (qtyNum > 0 ? qtyNum : 0);
+  const previewLineTotal = useMemo(() => {
+    if (hasError || qtyNum < 1) return 0;
+    const result = applyLineEdit(line, {
+      quantity: qtyNum,
+      unitPrice: priceNum,
+      discount: discountNum,
+      initialUnitPrice: prefill.unitPrice,
+      initialDiscount: prefill.discount,
+    });
+    return result.line ? lineTotal(result.line) : 0;
+  }, [
+    line,
+    qtyNum,
+    priceNum,
+    discountNum,
+    prefill.unitPrice,
+    prefill.discount,
+    hasError,
+  ]);
 
   function handleSubmit() {
     if (hasError) return;
@@ -742,6 +781,8 @@ function CartItemEditModal({
       quantity: qtyNum,
       unitPrice: priceNum,
       discount: discountNum,
+      initialUnitPrice: prefill.unitPrice,
+      initialDiscount: prefill.discount,
     });
   }
 
@@ -753,6 +794,24 @@ function CartItemEditModal({
       closeLabel={t("pos.sale.cancel")}
     >
       <div className="mt-4 space-y-4">
+        {prefill.multiSegment && (
+          <div className="space-y-1.5 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
+            <p className="text-xs font-semibold text-muted-foreground">
+              {t("pos.sale.cartPriceBreakdown")}
+            </p>
+            <ul className="space-y-0.5 text-xs tabular-nums text-foreground">
+              {line.segments.map((segment, index) => (
+                <li key={index}>
+                  {formatSegmentUnitLabel(segment, formatMoney)}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[11px] leading-snug text-muted-foreground">
+              {t("pos.sale.editMixedPriceHint")}
+            </p>
+          </div>
+        )}
+
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-muted-foreground">
             {t("pos.sale.quantity")}
@@ -804,7 +863,7 @@ function CartItemEditModal({
         <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-sm">
           <span className="text-muted-foreground">{t("pos.sale.lineTotal")}</span>
           <span className="font-semibold tabular-nums">
-            {formatMoney(lineTotal)}
+            {formatMoney(previewLineTotal)}
           </span>
         </div>
 
@@ -849,7 +908,7 @@ function DraftsModal({
           <ul className="space-y-2">
             {drafts.map((draft) => {
               const itemCount = draft.lines.reduce(
-                (sum, line) => sum + line.quantity,
+                (sum, line) => sum + lineQuantity(line),
                 0,
               );
               const total = calcNetTotal(

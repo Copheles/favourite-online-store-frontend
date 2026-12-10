@@ -1,5 +1,9 @@
 import type { OrderStatus, PaymentType, PosProduct } from "@/types/api";
-import type { CartLine } from "@/lib/cart";
+import {
+  addUnit,
+  normalizeCartLines,
+  type CartLine,
+} from "@/lib/cart";
 
 export type AddToCartResult = "added" | "unchanged";
 
@@ -7,19 +11,8 @@ export function tryAddToCart(
   lines: CartLine[],
   product: PosProduct,
 ): { lines: CartLine[]; result: AddToCartResult } {
-  const existing = lines.find((l) => l.product.productId === product.productId);
-  if (existing) {
-    return {
-      lines: lines.map((l) =>
-        l.product.productId === product.productId
-          ? { ...l, quantity: l.quantity + 1, product }
-          : l,
-      ),
-      result: "added",
-    };
-  }
   return {
-    lines: [...lines, { product, quantity: 1 }],
+    lines: addUnit(lines, product),
     result: "added",
   };
 }
@@ -41,7 +34,7 @@ export function loadPersistedCart(): CartLine[] {
   try {
     const raw = sessionStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
-    return JSON.parse(raw) as CartLine[];
+    return normalizeCartLines(JSON.parse(raw) as unknown);
   } catch {
     return [];
   }
@@ -89,7 +82,11 @@ export function loadDrafts(): SaleDraft[] {
     const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as SaleDraft[];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((draft) => ({
+      ...draft,
+      lines: normalizeCartLines(draft.lines),
+    }));
   } catch {
     return [];
   }

@@ -6,12 +6,18 @@ export interface BranchShopInfo {
   code: string;
   address: string | null;
   phone: string | null;
+  invoiceFacebook: string | null;
+  invoicePaymentInfo: string | null;
+  invoiceFooterNote: string | null;
 }
 
 export interface UpdateCurrentBranchShopInfoInput {
   name: string;
   address?: string;
   phone?: string;
+  invoiceFacebook?: string;
+  invoicePaymentInfo?: string;
+  invoiceFooterNote?: string;
 }
 
 export async function updateCurrentBranchShopInfo(

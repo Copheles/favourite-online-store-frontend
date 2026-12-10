@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Printer } from "lucide-react";
+import { DownloadInvoiceButton } from "@/components/orders/DownloadInvoiceButton";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -97,6 +98,14 @@ export function OrdersPage() {
   const defaultTo = isHistory ? todayISO() : "";
   const [searchParams, setSearchParams] = useSearchParams();
   const { toasts, showToast, dismiss } = usePosToast();
+  const onInvoiceError = useCallback(
+    (message: string) => showToast("error", message),
+    [showToast],
+  );
+  const onInvoiceFontWarning = useCallback(
+    (message: string) => showToast("warning", message),
+    [showToast],
+  );
   const updateStatus = useUpdateOrderStatus();
   const addPaymentMutation = useAddOrderPayment();
   const exchangeMutation = useExchangeOrder();
@@ -268,6 +277,15 @@ export function OrdersPage() {
         >
           {t("pos.orders.receipt")}
         </Button>
+        <DownloadInvoiceButton
+          orderId={row.id}
+          size="sm"
+          variant="ghost"
+          onError={onInvoiceError}
+          onFontLoadWarning={onInvoiceFontWarning}
+        >
+          <span className="sr-only">{t("pos.orders.downloadInvoice")}</span>
+        </DownloadInvoiceButton>
       </>
     );
   }
@@ -553,6 +571,14 @@ export function OrdersPage() {
           wide
         >
           <OrderDetailView order={detailQuery.data} />
+          <div className="mt-4">
+            <DownloadInvoiceButton
+              orderId={detailQuery.data.id}
+              className="w-full sm:w-auto"
+              onError={onInvoiceError}
+              onFontLoadWarning={onInvoiceFontWarning}
+            />
+          </div>
           {hasStoreOperatorAccess && detailQuery.data.status === "COMPLETED" && isHistory && (
             <div className="mt-4 flex flex-wrap gap-2">
               <Button
@@ -611,14 +637,22 @@ export function OrdersPage() {
           {receiptQuery.data && (
             <>
               <ReceiptTicket receipt={receiptQuery.data} />
-              <Button
-                className="mt-4 w-full"
-                variant="outline"
-                onClick={() => void printWhenFontsReady()}
-              >
-                <Printer className="size-4" />
-                {t("pos.orders.print")}
-              </Button>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <Button
+                  className="flex-1"
+                  variant="outline"
+                  onClick={() => void printWhenFontsReady()}
+                >
+                  <Printer className="size-4" />
+                  {t("pos.orders.print")}
+                </Button>
+                <DownloadInvoiceButton
+                  orderId={selectedId!}
+                  className="flex-1"
+                  onError={onInvoiceError}
+                  onFontLoadWarning={onInvoiceFontWarning}
+                />
+              </div>
               <p className="mt-2 text-center text-xs text-muted-foreground whitespace-pre-line">
                 {t("pos.settings.receiptPrintDialogHint")}
               </p>
