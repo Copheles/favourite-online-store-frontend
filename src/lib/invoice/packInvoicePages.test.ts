@@ -184,6 +184,20 @@ describe("packInvoiceRowsIntoPages", () => {
     assert.deepEqual(pages[1]!.rowIndexes, []);
   });
 
+  it("moves closing to a new page when a tall order note inflates the closing block", () => {
+    const tallNoteClosingHeight = 320;
+    const m = metrics({ closingBlockHeight: tallNoteClosingHeight });
+    const firstCapacity = computeInvoiceRowBodyCapacity("first", false, m);
+    const count = Math.floor(firstCapacity / ROW);
+    const rowHeights = uniformHeights(count);
+    const pages = packInvoiceRowsIntoPages(rowHeights, m);
+    assertValidPacking(pages, rowHeights, m, { pageCount: 2 });
+    assert.equal(pages[0]!.rowIndexes.length, count - 1);
+    assert.deepEqual(pages[1]!.rowIndexes, [count - 1]);
+    assert.equal(pages[1]!.showSummary, true);
+    assert.equal(pages[1]!.showClosingSections, true);
+  });
+
   it("flags the closing page when the closing block alone is taller than a page", () => {
     const m = metrics({ closingBlockHeight: INVOICE_PAGE_HEIGHT_PX + 100 });
     const rowHeights = uniformHeights(5);

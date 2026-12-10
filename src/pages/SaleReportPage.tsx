@@ -37,6 +37,24 @@ import {
   type DateRangeFilterValues,
 } from "@/validation/filter.validation";
 
+function formatReportUnitPrice(
+  row: { unitPrice: number | null; discount: number | null },
+  formatMoney: (value: number) => string,
+  t: (key: string, options?: Record<string, string>) => string,
+): string {
+  if (row.unitPrice == null) {
+    return "—";
+  }
+  const discount = row.discount ?? 0;
+  if (discount > 0) {
+    return t("pos.reports.unitPriceWithDiscount", {
+      price: formatMoney(row.unitPrice),
+      discount: formatMoney(discount),
+    });
+  }
+  return formatMoney(row.unitPrice);
+}
+
 export function SaleReportPage() {
   const { t } = useTranslation();
   const defaultFrom = todayISO();
@@ -67,6 +85,7 @@ export function SaleReportPage() {
     toDate: toDate || defaultTo,
     page,
     limit: limit,
+    groupBy: "product_price",
   });
 
   const rows = query.data?.items ?? [];
@@ -166,7 +185,7 @@ export function SaleReportPage() {
           <PosRecordCardList>
             {rows.map((row, idx) => (
               <PosRecordCard
-                key={row.productId}
+                key={`${row.productId}:${row.unitPrice}:${row.discount}`}
                 title={row.productName}
                 subtitle={row.categoryName}
                 leading={<RankBadge rank={(page - 1) * limit + idx + 1} />}
@@ -176,6 +195,10 @@ export function SaleReportPage() {
                   </span>
                 }
                 fields={[
+                  {
+                    label: t("pos.reports.unitPrice"),
+                    value: formatReportUnitPrice(row, formatMoney, t),
+                  },
                   { label: t("pos.reports.soldQty"), value: row.soldQty },
                   {
                     label: t("pos.reports.net"),
@@ -204,6 +227,9 @@ export function SaleReportPage() {
                   <PosTableHeaderCell>{t("pos.reports.product")}</PosTableHeaderCell>
                   <PosTableHeaderCell>{t("pos.reports.category")}</PosTableHeaderCell>
                   <PosTableHeaderCell className="text-right">
+                    {t("pos.reports.unitPrice")}
+                  </PosTableHeaderCell>
+                  <PosTableHeaderCell className="text-right">
                     {t("pos.reports.soldQty")}
                   </PosTableHeaderCell>
                   <PosTableHeaderCell className="text-right">
@@ -222,7 +248,9 @@ export function SaleReportPage() {
               </PosTableHead>
               <PosTableBody>
                 {rows.map((row, idx) => (
-                  <PosTableRow key={row.productId}>
+                  <PosTableRow
+                    key={`${row.productId}:${row.unitPrice}:${row.discount}`}
+                  >
                     <PosTableCell className="text-center">
                       <RankBadge rank={(page - 1) * limit + idx + 1} />
                     </PosTableCell>
@@ -231,6 +259,9 @@ export function SaleReportPage() {
                     </PosTableCell>
                     <PosTableCell className="text-muted-foreground">
                       {row.categoryName}
+                    </PosTableCell>
+                    <PosTableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatReportUnitPrice(row, formatMoney, t)}
                     </PosTableCell>
                     <PosTableCell className="text-right tabular-nums">
                       {row.soldQty}

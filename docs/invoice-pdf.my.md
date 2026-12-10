@@ -32,6 +32,17 @@ Settings → **Branch receipt info:**
 - **လက်မှတ်:** Seller / Buyer တူညီ baseline၊ dashed မျဉ်း တိའတိ 60px အောက်၊ ဝယ်သူ ဖုန်း clip မလုပ်
 - **Page footer:** စာမျက်နှာ flex အောက်ဆုံး (capture အတွင်းမှ ပါမည်) — `Print :` | `Invoice_<No>` | `Page X of Y` (11px)
 
+## အော်ဒါ မှတ်ချက် (remark block)
+
+- receipt API ရဲ့ `notes` ကို နောက်ဆုံး စာမျက်နှာတွင်သာ — summary ဇယား (Pay Amount / Balance အပါမ်း) **အောက်**၊ policy စာနှင့် Seller/Buyer လက်မှတ် **အပေါ်** (policy မတိုင်မီ margin-bottom **14px**)။
+- ဒီဇိုင်း (**`InvoiceOrderNote`** — grid သင်္ချာ၊ အတွင်း မျဉ်းမပါ):
+  - ပုံး: အကျယ် 100%၊ margin-top **12px**၊ padding **8×12px**၊ border **1px #BDBDBD** + **border-left 3px #333**၊ နောက်ခံ **#FAFAFA**။
+  - **`grid-template-columns: auto 1fr`**, column-gap **10px** — ဘယ်: **`Note :`** / **`မှတ်ချက် :`** (i18n `pos.receipt.note`, 12px/600/#111)၊ ညာ: စာသား (12px/400/#222, line-height **1.5**, `pre-wrap`, `overflow-wrap: anywhere`) — များလိုင်း ဆိုလျှင် စာကြောင်း ညာကော်လံ အောက်သို့ ပြန်လှည့် (label အောက်မစိုး)။
+  - html2canvas capture (`invoice--capturing`) တွင် label/စာသား	cell padding ညီအောင် အနည်းငယ် ပြင်သည်။
+  - Font: invoice အတိုင်း Arial/Helvetica + Noto Sans Myanmar/Pyidaungsu။
+- မှတ်ချက် မရှိရင် block တစ်ခုလုံး မပါ။
+- `InvoiceLayoutMeasurer` closing block တွင် ထည့်တိုင်းသည် — padding/margin ပြောင်းလျှင် pagination ပြန် တိုင်းမည်။
+
 ## လျှော့စျေး
 
 - **Price** = line discount ပြီးသော unit price

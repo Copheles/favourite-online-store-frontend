@@ -13,6 +13,7 @@ import {
 import { useReceiptPrintSettings } from "@/hooks/useReceiptPrintSettings";
 import { buildReceiptTypographyVars } from "@/lib/receiptTypography";
 import type { ReceiptFontSize } from "@/lib/printSettingsStorage";
+import { ReceiptOrderNote } from "@/components/receipt/ReceiptOrderNote";
 import { cn } from "@/lib/utils";
 
 type ReceiptTicketProps = {
@@ -170,7 +171,7 @@ export function ReceiptTicket({
 
       <div className="receipt-divider" />
 
-      <div className="receipt-print-closing">
+      <div className="receipt-print-closing receipt-print-closing-totals">
         <table className="receipt-items receipt-totals-table">
           <tbody>
             {hasDiscount && (
@@ -242,9 +243,12 @@ export function ReceiptTicket({
             </>
           )}
         </div>
+      </div>
 
+      <ReceiptOrderNote notes={receipt.notes} />
+
+      <div className="receipt-print-closing receipt-print-closing-footer">
         <div className="receipt-divider" />
-
         <p className="receipt-policy">{RECEIPT_POLICY_MY}</p>
 
         <p className="receipt-footer-line">{RECEIPT_FOOTER_LINE}</p>

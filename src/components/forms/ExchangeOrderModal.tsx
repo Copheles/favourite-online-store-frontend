@@ -1,22 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { CustomerCombobox } from "@/components/shared/pos/CustomerCombobox";
 import { ProductCombobox } from "@/components/shared/pos/ProductCombobox";
 import { formatMoney, toMoney } from "@/lib/format";
 import {
+  addCatalogProductToExchange,
   buildFinalOrderItems,
+  changeExchangeLineQuantityByDelta,
   computeOrderEditTotals,
   createExchangeCartFromOrder,
+  findNewlyOverStockExchangeProductIds,
+  getExchangeStockOverages,
   hasExchangeChanges,
+  patchExchangeLine,
+  syncExchangeLineStock,
   type ExchangeCartLine,
 } from "@/lib/exchange-order";
+import { usePosProducts } from "@/hooks/usePos";
 import { getOrderCustomerId, getOrderTotals } from "@/lib/order";
 import type { ExchangeOrderInput, OrderDetail, PaymentType, PosProduct } from "@/types/api";
+import { ORDER_EDIT_NOTES_MAX_LENGTH } from "@/lib/orderNotePrint";
+import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
 import { cn } from "@/lib/utils";
 
 const PAYMENT_OPTIONS: PaymentType[] = [
@@ -41,6 +51,7 @@ export function ExchangeOrderModal({
   onSubmit,
 }: ExchangeOrderModalProps) {
   const { t } = useTranslation();
+  const { toasts, showToast, dismiss } = usePosToast();
   const orderTotals = getOrderTotals(order);
   const [lines, setLines] = useState<ExchangeCartLine[]>(() =>
     createExchangeCartFromOrder(order),
@@ -59,14 +70,30 @@ export function ExchangeOrderModal({
   const [deliveryFee, setDeliveryFee] = useState(String(orderTotals.deliveryFee));
   const [taxAmount, setTaxAmount] = useState(String(orderTotals.taxAmount));
   const [notes, setNotes] = useState(order.notes ?? "");
-  const paidManuallyEdited = useRef(false);
+  const [paidManuallyEdited, setPaidManuallyEdited] = useState(false);
+  const stockWarningToastShown = useRef(new Set<string>());
+  const productStockQuery = usePosProducts({ limit: 500 });
 
   const orderDiscountNum = Number(orderDiscount) || 0;
   const deliveryFeeNum = Number(deliveryFee) || 0;
   const taxAmountNum = Number(taxAmount) || 0;
-  const paidNum = Number(paidAmount) || 0;
 
-  const finalItems = useMemo(() => buildFinalOrderItems(lines), [lines]);
+  const stockByProductId = useMemo(() => {
+    const items = productStockQuery.data?.items ?? [];
+    return new Map(items.map((item) => [item.productId, item.stockQty]));
+  }, [productStockQuery.data?.items]);
+
+  const displayLines = useMemo(
+    () => syncExchangeLineStock(lines, stockByProductId),
+    [lines, stockByProductId],
+  );
+
+  const exchangeStockOverages = useMemo(
+    () => getExchangeStockOverages(displayLines),
+    [displayLines],
+  );
+
+  const finalItems = useMemo(() => buildFinalOrderItems(displayLines), [displayLines]);
 
   const settlement = useMemo(
     () =>
@@ -79,16 +106,48 @@ export function ExchangeOrderModal({
     [finalItems, orderDiscountNum, deliveryFeeNum, taxAmountNum],
   );
 
-  useEffect(() => {
-    if (paidManuallyEdited.current) return;
-    setPaidAmount(String(settlement.netTotal));
-  }, [settlement.netTotal]);
+  const effectivePaidAmount = paidManuallyEdited
+    ? paidAmount
+    : String(settlement.netTotal);
+  const paidNum = Number(effectivePaidAmount) || 0;
+
+  const applyLinesUpdate = useCallback(
+    (previous: ExchangeCartLine[], next: ExchangeCartLine[]) => {
+      setLines(next);
+      const prevDisplay = syncExchangeLineStock(previous, stockByProductId);
+      const nextDisplay = syncExchangeLineStock(next, stockByProductId);
+      const newlyOver = findNewlyOverStockExchangeProductIds(
+        prevDisplay,
+        nextDisplay,
+      );
+      for (const productId of newlyOver) {
+        if (stockWarningToastShown.current.has(productId)) continue;
+        stockWarningToastShown.current.add(productId);
+        const overage = getExchangeStockOverages(nextDisplay).find(
+          (o) => o.productId === productId,
+        );
+        const name =
+          nextDisplay.find((line) => line.productId === productId)?.productName ??
+          "";
+        if (!overage) continue;
+        showToast(
+          "info",
+          t("pos.sale.stockWarningToast", {
+            name,
+            stock: overage.stockQty,
+            projected: overage.projectedStock,
+          }),
+        );
+      }
+    },
+    [showToast, t, stockByProductId],
+  );
 
   const changeAmount = Math.max(paidNum - settlement.netTotal, 0);
   const balanceDue = Math.max(settlement.netTotal - paidNum, 0);
   const isCreditSale = settlement.netTotal > 0 && paidNum < settlement.netTotal;
 
-  const visibleLines = lines.filter(
+  const visibleLines = displayLines.filter(
     (line) => line.kind === "new" || !line.removed,
   );
 
@@ -104,102 +163,69 @@ export function ExchangeOrderModal({
     [customerId, orderDiscountNum, deliveryFeeNum, taxAmountNum, paidNum, notes],
   );
 
-  const validationError = useMemo(() => {
-    if (finalItems.length === 0) {
-      return t("pos.orders.exchange.itemsRequired");
-    }
-    if (!hasExchangeChanges(order, lines, formSnapshot, paidManuallyEdited.current)) {
-      return t("pos.orders.exchange.noChanges");
-    }
-    for (const line of lines) {
+  let validationError: string | null = null;
+  if (finalItems.length === 0) {
+    validationError = t("pos.orders.exchange.itemsRequired");
+  } else if (
+    !hasExchangeChanges(order, displayLines, formSnapshot, paidManuallyEdited)
+  ) {
+    validationError = t("pos.orders.exchange.noChanges");
+  } else {
+    for (const line of displayLines) {
       if (line.kind !== "original" || line.removed) continue;
       if (line.quantity < 0) {
-        return t("pos.orders.exchange.invalidReturnQty");
+        validationError = t("pos.orders.exchange.invalidReturnQty");
+        break;
       }
       if (line.discount > line.unitPrice) {
-        return t("pos.sale.editDiscountTooHigh");
+        validationError = t("pos.sale.editDiscountTooHigh");
+        break;
       }
     }
-    for (const line of lines) {
-      if (line.kind !== "new") continue;
-      if (line.quantity < 1) {
-        return t("pos.sale.editQtyMin");
+    if (validationError == null) {
+      for (const line of displayLines) {
+        if (line.kind !== "new") continue;
+        if (line.quantity < 1) {
+          validationError = t("pos.sale.editQtyMin");
+          break;
+        }
+        if (line.discount > line.unitPrice) {
+          validationError = t("pos.sale.editDiscountTooHigh");
+          break;
+        }
       }
-      if (line.discount > line.unitPrice) {
-        return t("pos.sale.editDiscountTooHigh");
-      }
     }
-    if (isCreditSale && !customerId) {
-      return t("pos.orders.exchange.customerRequiredForCredit");
+    if (validationError == null && isCreditSale && !customerId) {
+      validationError = t("pos.orders.exchange.customerRequiredForCredit");
     }
-    if (paidNum < 0) {
-      return t("pos.orders.exchange.invalidPaidAmount");
+    if (validationError == null && paidNum < 0) {
+      validationError = t("pos.orders.exchange.invalidPaidAmount");
     }
-    return null;
-  }, [
-    order,
-    lines,
-    finalItems.length,
-    formSnapshot,
-    customerId,
-    isCreditSale,
-    paidNum,
-    t,
-  ]);
+  }
 
   function setPaidAmountManual(value: string) {
-    paidManuallyEdited.current = true;
+    setPaidManuallyEdited(true);
     setPaidAmount(value);
   }
 
   function adjustPaidAmount(delta: number) {
-    paidManuallyEdited.current = true;
-    setPaidAmount((prev) => {
-      const next = Math.max(0, (Number(prev) || 0) + delta);
-      return String(toMoney(next));
-    });
+    const current = paidManuallyEdited
+      ? Number(paidAmount) || 0
+      : settlement.netTotal;
+    setPaidManuallyEdited(true);
+    setPaidAmount(String(toMoney(Math.max(0, current + delta))));
   }
 
   function addProduct(productId: string, product: PosProduct) {
     if (!productId) return;
-
-    const existingOriginal = lines.find(
-      (line) =>
-        line.kind === "original" &&
-        !line.removed &&
-        line.productId === productId,
-    );
-    if (existingOriginal) {
-      updateLine(existingOriginal.key, { quantity: existingOriginal.quantity + 1 });
-      setPickerProductId("");
-      setPickerLabel("");
-      return;
-    }
-
-    const existingNew = lines.find(
-      (line) => line.kind === "new" && line.productId === productId,
-    );
-    if (existingNew) {
-      updateLine(existingNew.key, { quantity: existingNew.quantity + 1 });
-    } else {
-      setLines((prev) => [
-        ...prev,
-        {
-          kind: "new",
-          key: `new-${productId}-${Date.now()}`,
-          productId,
-          productName: product.name,
-          quantity: 1,
-          unitPrice: toMoney(product.finalPrice),
-          discount: 0,
-        },
-      ]);
-    }
+    const previous = lines;
+    const next = addCatalogProductToExchange(lines, product);
+    applyLinesUpdate(previous, next);
     setPickerProductId("");
     setPickerLabel("");
   }
 
-  function updateLine(
+  function patchLine(
     key: string,
     patch: {
       quantity?: number;
@@ -208,21 +234,31 @@ export function ExchangeOrderModal({
       removed?: boolean;
     },
   ) {
-    setLines((prev) =>
-      prev.map((line) => (line.key === key ? { ...line, ...patch } : line)),
-    );
+    const previous = lines;
+    const { lines: next, merged } = patchExchangeLine(lines, key, patch);
+    applyLinesUpdate(previous, next);
+    if (merged) {
+      showToast("info", t("pos.sale.mergedWithExistingLine"));
+    }
+  }
+
+  function adjustLineQty(key: string, delta: number) {
+    const previous = lines;
+    const next = changeExchangeLineQuantityByDelta(lines, key, delta);
+    applyLinesUpdate(previous, next);
   }
 
   function removeLine(key: string) {
-    setLines((prev) =>
-      prev
-        .map((line) => {
-          if (line.key !== key) return line;
-          if (line.kind === "new") return null;
-          return { ...line, removed: true, quantity: 0 };
-        })
-        .filter((line): line is ExchangeCartLine => line !== null),
-    );
+    const line = lines.find((entry) => entry.key === key);
+    if (!line) return;
+    if (line.kind === "new") {
+      applyLinesUpdate(
+        lines,
+        lines.filter((entry) => entry.key !== key),
+      );
+      return;
+    }
+    patchLine(key, { removed: true });
   }
 
   function handleSubmit() {
@@ -240,6 +276,7 @@ export function ExchangeOrderModal({
   }
 
   return (
+    <>
     <PosModal
       title={t("pos.orders.exchange.title")}
       description={order.invoiceNumber}
@@ -288,6 +325,20 @@ export function ExchangeOrderModal({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{line.productName}</p>
+                      {(() => {
+                        const overage = exchangeStockOverages.find(
+                          (entry) => entry.productId === line.productId,
+                        );
+                        if (!overage) return null;
+                        return (
+                          <span className="mt-1 inline-flex rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:text-amber-100">
+                            {t("pos.sale.stockWarningBadge", {
+                              stock: overage.stockQty,
+                              projected: overage.projectedStock,
+                            })}
+                          </span>
+                        );
+                      })()}
                       {line.kind === "original" && (
                         <p className="text-xs text-muted-foreground">
                           {t("pos.orders.exchange.originalQty", {
@@ -324,14 +375,7 @@ export function ExchangeOrderModal({
                           variant="outline"
                           className="size-8"
                           disabled={line.quantity <= (line.kind === "original" ? 0 : 1)}
-                          onClick={() =>
-                            updateLine(line.key, {
-                              quantity: Math.max(
-                                line.kind === "original" ? 0 : 1,
-                                line.quantity - 1,
-                              ),
-                            })
-                          }
+                          onClick={() => adjustLineQty(line.key, -1)}
                         >
                           <Minus className="size-3.5" />
                         </Button>
@@ -345,7 +389,7 @@ export function ExchangeOrderModal({
                             const min = line.kind === "original" ? 0 : 1;
                             let next = Number.isFinite(raw) ? raw : min;
                             next = Math.max(min, next);
-                            updateLine(line.key, { quantity: next });
+                            patchLine(line.key, { quantity: next });
                           }}
                         />
                         <Button
@@ -353,9 +397,7 @@ export function ExchangeOrderModal({
                           size="icon"
                           variant="outline"
                           className="size-8"
-                          onClick={() =>
-                            updateLine(line.key, { quantity: line.quantity + 1 })
-                          }
+                          onClick={() => adjustLineQty(line.key, 1)}
                         >
                           <Plus className="size-3.5" />
                         </Button>
@@ -370,7 +412,7 @@ export function ExchangeOrderModal({
                         min={0}
                         value={line.unitPrice}
                         onChange={(event) =>
-                          updateLine(line.key, {
+                          patchLine(line.key, {
                             unitPrice: Math.max(0, Number(event.target.value) || 0),
                           })
                         }
@@ -385,7 +427,7 @@ export function ExchangeOrderModal({
                         min={0}
                         value={line.discount}
                         onChange={(event) =>
-                          updateLine(line.key, {
+                          patchLine(line.key, {
                             discount: Math.max(0, Number(event.target.value) || 0),
                           })
                         }
@@ -493,7 +535,7 @@ export function ExchangeOrderModal({
                 <Input
                   type="number"
                   min={0}
-                  value={paidAmount}
+                  value={effectivePaidAmount}
                   className="h-8 text-center"
                   onChange={(event) => setPaidAmountManual(event.target.value)}
                 />
@@ -520,10 +562,23 @@ export function ExchangeOrderModal({
             </div>
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-muted-foreground">
-              {t("pos.sale.orderNotes")}
-            </label>
-            <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
+            <div className="flex items-end justify-between gap-2">
+              <label className="text-xs font-semibold text-muted-foreground">
+                {t("pos.sale.orderNotes")}
+              </label>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {t("pos.sale.orderNotesCounter", {
+                  count: notes.length,
+                  max: ORDER_EDIT_NOTES_MAX_LENGTH,
+                })}
+              </span>
+            </div>
+            <Textarea
+              rows={2}
+              value={notes}
+              maxLength={ORDER_EDIT_NOTES_MAX_LENGTH}
+              onChange={(event) => setNotes(event.target.value)}
+            />
           </div>
         </section>
 
@@ -545,6 +600,8 @@ export function ExchangeOrderModal({
         </div>
       </div>
     </PosModal>
+    <PosToaster toasts={toasts} onDismiss={dismiss} />
+    </>
   );
 }
 

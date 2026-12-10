@@ -32,6 +32,7 @@ type SaleProductGridProps = {
   canRestock: boolean;
   onAddProduct: (product: PosProduct) => void;
   onRestock: () => void;
+  onCatalogProductsChange?: (products: readonly PosProduct[]) => void;
   className?: string;
 };
 
@@ -39,6 +40,7 @@ export const SaleProductGrid = memo(function SaleProductGrid({
   canRestock,
   onAddProduct,
   onRestock,
+  onCatalogProductsChange,
   className,
 }: SaleProductGridProps) {
   const { t } = useTranslation();
@@ -142,6 +144,10 @@ export const SaleProductGrid = memo(function SaleProductGrid({
   const totalProductPages = productQuery.data?.meta.totalPages ?? 1;
   const hasMoreProducts = productPage < totalProductPages;
   const totalProducts = productQuery.data?.meta.total ?? 0;
+
+  useEffect(() => {
+    onCatalogProductsChange?.(allProducts);
+  }, [allProducts, onCatalogProductsChange]);
 
   return (
     <div className={cn("min-h-0 flex-1 flex-col lg:min-w-0", className)}>

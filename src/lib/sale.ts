@@ -1,19 +1,18 @@
-import type { OrderStatus, PaymentType, PosProduct } from "@/types/api";
+import type { OrderStatus, PosProduct, PaymentType } from "@/types/api";
 import {
   addUnit,
+  mergeCartLinesByMatchKey,
+  migrateCartLine,
   normalizeCartLines,
   type CartLine,
 } from "@/lib/cart";
 
-export type AddToCartResult = "added" | "unchanged";
-
 export function tryAddToCart(
   lines: CartLine[],
   product: PosProduct,
-): { lines: CartLine[]; result: AddToCartResult } {
+): { lines: CartLine[] } {
   return {
     lines: addUnit(lines, product),
-    result: "added",
   };
 }
 
@@ -77,31 +76,173 @@ export interface SaleDraft {
 
 const DRAFTS_STORAGE_KEY = "pos-sale-drafts-v1";
 
-export function loadDrafts(): SaleDraft[] {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseDraftPaymentType(raw: unknown): PaymentType {
+  if (
+    raw === "CASH" ||
+    raw === "KBZPAY" ||
+    raw === "WAVEPAY" ||
+    raw === "CARD" ||
+    raw === "BANKING"
+  ) {
+    return raw;
+  }
+  return "CASH";
+}
+
+export function normalizeDraftCheckout(raw: unknown): SaleDraftCheckout | null {
+  if (!isRecord(raw)) return null;
+  const paymentType = parseDraftPaymentType(raw.paymentType);
+  const status = raw.status;
+  const statusValue =
+    status === "PROCESSING" ? "PROCESSING" : ("COMPLETED" as const);
+  const orderDate =
+    typeof raw.orderDate === "string" && raw.orderDate
+      ? raw.orderDate
+      : new Date().toISOString().slice(0, 10);
+
+  return {
+    customerId: typeof raw.customerId === "string" ? raw.customerId : "",
+    status: statusValue,
+    paymentType,
+    paidAmount: Number(raw.paidAmount) || 0,
+    orderDiscount: Number(raw.orderDiscount) || 0,
+    deliveryFee: Number(raw.deliveryFee) || 0,
+    orderDate,
+    notes: typeof raw.notes === "string" ? raw.notes : "",
+  };
+}
+
+function normalizeDraftEntry(raw: unknown): SaleDraft | null {
+  if (!isRecord(raw)) return null;
+  if (typeof raw.id !== "string" || !raw.id) return null;
+  if (typeof raw.label !== "string") return null;
+  const createdAt = Number(raw.createdAt);
+  if (!Number.isFinite(createdAt)) return null;
+  if (!Array.isArray(raw.lines)) return null;
+
+  const lines = mergeCartLinesByMatchKey(
+    raw.lines.flatMap((entry) => migrateCartLine(entry)),
+  );
+  if (lines.length === 0) return null;
+
+  const checkout = normalizeDraftCheckout(raw.checkout);
+  if (!checkout) return null;
+
+  return {
+    id: raw.id,
+    label: raw.label,
+    createdAt,
+    lines,
+    checkout,
+  };
+}
+
+export interface SaleDraftsSnapshot {
+  drafts: SaleDraft[];
+  /** Raw array elements that failed normalization — written back on save */
+  orphanEntries: readonly unknown[];
+  /** Exact localStorage string when JSON.parse fails — never auto-cleared */
+  corruptRaw: string | null;
+}
+
+export function partitionDraftStorageEntries(entries: readonly unknown[]): {
+  drafts: SaleDraft[];
+  orphanEntries: unknown[];
+} {
+  const drafts: SaleDraft[] = [];
+  const orphanEntries: unknown[] = [];
+  for (const entry of entries) {
+    const draft = normalizeDraftEntry(entry);
+    if (draft) {
+      drafts.push(draft);
+    } else {
+      orphanEntries.push(entry);
+    }
+  }
+  return { drafts, orphanEntries };
+}
+
+export function loadSaleDraftsSnapshot(): SaleDraftsSnapshot {
+  let raw: string | null = null;
   try {
-    const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as SaleDraft[];
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((draft) => ({
-      ...draft,
-      lines: normalizeCartLines(draft.lines),
-    }));
+    raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
+    if (!raw) {
+      return { drafts: [], orphanEntries: [], corruptRaw: null };
+    }
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return { drafts: [], orphanEntries: [], corruptRaw: raw };
+    }
+    const { drafts, orphanEntries } = partitionDraftStorageEntries(parsed);
+    return { drafts, orphanEntries, corruptRaw: null };
   } catch {
-    return [];
+    return { drafts: [], orphanEntries: [], corruptRaw: raw };
   }
 }
 
-export function saveDrafts(drafts: SaleDraft[]) {
+export function buildDraftsStoragePayload(
+  drafts: SaleDraft[],
+  orphanEntries: readonly unknown[],
+): unknown[] {
+  return [...drafts, ...orphanEntries];
+}
+
+export function persistSaleDraftsSnapshot(snapshot: SaleDraftsSnapshot): void {
   try {
-    if (drafts.length === 0) {
+    if (snapshot.corruptRaw !== null) {
+      return;
+    }
+    const payload = buildDraftsStoragePayload(
+      snapshot.drafts,
+      snapshot.orphanEntries,
+    );
+    if (payload.length === 0) {
       localStorage.removeItem(DRAFTS_STORAGE_KEY);
       return;
     }
-    localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+    localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // ignore quota errors
   }
+}
+
+export type DraftsPersistMarker =
+  | { kind: "initial" }
+  | { kind: "tracked"; lastPersisted: SaleDraft[] };
+
+export function evaluateDraftsPersist(
+  drafts: SaleDraft[],
+  marker: DraftsPersistMarker,
+): { marker: DraftsPersistMarker; shouldPersist: boolean } {
+  if (marker.kind === "initial") {
+    return {
+      marker: { kind: "tracked", lastPersisted: drafts },
+      shouldPersist: false,
+    };
+  }
+  if (drafts === marker.lastPersisted) {
+    return { marker, shouldPersist: false };
+  }
+  return {
+    marker: { kind: "tracked", lastPersisted: drafts },
+    shouldPersist: true,
+  };
+}
+
+export function loadDrafts(): SaleDraft[] {
+  return loadSaleDraftsSnapshot().drafts;
+}
+
+export function saveDrafts(drafts: SaleDraft[], orphanEntries: readonly unknown[] = []) {
+  persistSaleDraftsSnapshot({
+    drafts,
+    orphanEntries,
+    corruptRaw: null,
+  });
 }
 
 export function createDraftId(): string {

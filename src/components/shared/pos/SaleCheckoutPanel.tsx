@@ -11,6 +11,7 @@ import { FormSelect } from "@/components/forms/FormSelect";
 import { FormTextField } from "@/components/forms/FormTextField";
 import { FormTextareaField } from "@/components/forms/FormTextareaField";
 import { calcCartSubtotal, calcNetTotal, type CartLine } from "@/lib/cart";
+import { ORDER_NOTES_MAX_LENGTH } from "@/lib/orderNotePrint";
 import { formatMoney, toMoney, todayISO } from "@/lib/format";
 import type { CheckoutFormValues } from "@/validation/checkout.validation";
 import type { CheckoutInput, Customer, OrderDetail } from "@/types/api";
@@ -191,6 +192,8 @@ export function SaleCheckoutPanel({
               label={t("pos.sale.orderNotes")}
               placeholder={t("pos.sale.orderNotesPlaceholder")}
               rows={2}
+              maxLength={ORDER_NOTES_MAX_LENGTH}
+              showLengthCounter
               labelClassName={saleCheckoutLabelClass}
               controlClassName={saleCheckoutTextareaClass}
             />

@@ -1,23 +1,22 @@
 import {
   buildReceiptIframePrintLayoutCss,
   buildReceiptPrintPageCss,
-  cssPixelsToMm,
 } from "@/lib/receipt/buildReceiptPrintPageCss";
 import { collectReceiptPrintStyles } from "@/lib/receipt/collectReceiptPrintStyles";
-
-const RECEIPT_FONT_PREP = [
-  '400 11px "Noto Sans"',
-  '500 11px "Noto Sans"',
-  '700 11px "Noto Sans"',
-  '400 11px "Pyidaungsu"',
-  '700 11px "Pyidaungsu"',
-  '400 11px "Noto Sans Myanmar"',
-] as const;
-
-const DEFAULT_FONT_TIMEOUT_MS = 1800;
+import {
+  finishReceiptIframePrepare,
+  RECEIPT_IFRAME_MAX_TOTAL_WAIT_MS,
+  RECEIPT_PRINT_PREPARE_TIMEOUT_MS,
+} from "@/lib/receipt/receiptPrintPrepare";
+import {
+  receiptPrintRootPresent,
+  waitForReceiptIframeDocument,
+} from "@/lib/receipt/waitForReceiptIframeDocument";
 
 export type PrintReceiptInIframeOptions = {
-  timeoutMs?: number;
+  prepareTimeoutMs?: number;
+  /** Dev timing: ms since user clicked Print (set by printWhenFontsReady). */
+  printRequestedAt?: number;
 };
 
 type ReceiptPrintMeta = {
@@ -81,11 +80,10 @@ ${receiptHtml}
 }
 
 const A4_IFRAME_WIDTH_MM = 210;
-/** Tall enough that long receipts lay out fully instead of being clipped by the viewport. */
-const PRINT_IFRAME_HEIGHT_PX = 10_000;
+const PRINT_IFRAME_HEIGHT_PX = 1000;
 
 /**
- * Off-screen but rendered at real paper width, so layout and measurement match the print.
+ * Off-screen but rendered at real paper width, so layout matches the print.
  * (A 0×0 / visibility:hidden frame lays out at the wrong width and can skip font loading.)
  */
 function createHiddenPrintIframe(meta: ReceiptPrintMeta): HTMLIFrameElement {
@@ -105,125 +103,41 @@ function createHiddenPrintIframe(meta: ReceiptPrintMeta): HTMLIFrameElement {
   return iframe;
 }
 
-function waitForNextFrame(win: Window | null): Promise<void> {
-  return new Promise((resolve) => {
-    if (!win) {
-      resolve();
-      return;
-    }
-    win.requestAnimationFrame(() => resolve());
-  });
-}
-
-async function waitForIframeDocument(iframe: HTMLIFrameElement): Promise<Document> {
-  await new Promise<void>((resolve) => {
-    if (iframe.contentDocument?.readyState === "complete") {
-      resolve();
-      return;
-    }
-    iframe.addEventListener("load", () => resolve(), { once: true });
-  });
-
-  const doc = iframe.contentDocument;
-  if (!doc) {
-    throw new Error("Receipt print iframe has no document");
-  }
-
-  const links = [...doc.querySelectorAll('link[rel="stylesheet"]')];
-  await Promise.all(
-    links.map(
-      (link) =>
-        new Promise<void>((resolve) => {
-          if ((link as HTMLLinkElement).sheet) {
-            resolve();
-            return;
-          }
-          link.addEventListener("load", () => resolve(), { once: true });
-          link.addEventListener("error", () => resolve(), { once: true });
-        }),
-    ),
-  );
-
-  return doc;
-}
-
-async function waitForDocumentFonts(
-  doc: Document,
-  timeoutMs: number,
+function printIframeAndCleanup(
+  iframe: HTMLIFrameElement,
+  printRequestedAt?: number,
 ): Promise<void> {
-  const timeout = new Promise<void>((resolve) => {
-    window.setTimeout(resolve, timeoutMs);
-  });
-  const fonts = doc.fonts;
-  const ready = fonts ? fonts.ready : Promise.resolve();
-  await Promise.race([ready, timeout]);
-
-  if (fonts) {
-    await Promise.allSettled(
-      RECEIPT_FONT_PREP.map((spec) => fonts.load(spec)),
-    );
-  }
-}
-
-async function waitForImages(root: ParentNode): Promise<void> {
-  const images = [...root.querySelectorAll("img")];
-  await Promise.all(
-    images.map(
-      (img) =>
-        new Promise<void>((resolve) => {
-          if (img.complete) {
-            resolve();
-            return;
-          }
-          img.addEventListener("load", () => resolve(), { once: true });
-          img.addEventListener("error", () => resolve(), { once: true });
-        }),
-    ),
-  );
-}
-
-function measureReceiptHeightPx(doc: Document): number {
-  const root =
-    doc.querySelector<HTMLElement>(".receipt-print-root") ??
-    doc.querySelector<HTMLElement>(".receipt-ticket");
-  if (!root) {
-    return doc.body.scrollHeight;
-  }
-  // Not body.scrollHeight: the iframe is intentionally tall, and app CSS may give body height:100%.
-  return Math.max(root.getBoundingClientRect().height, root.scrollHeight);
-}
-
-function setFinalPageSizeStyle(doc: Document, css: string): void {
-  const node = doc.getElementById("receipt-print-page-size");
-  if (node) {
-    node.textContent = css;
-  }
-}
-
-function printIframeAndCleanup(iframe: HTMLIFrameElement): Promise<void> {
   return new Promise((resolve) => {
-    const win = iframe.contentWindow;
-    if (!win) {
+    if (!iframe.contentWindow) {
       iframe.remove();
       resolve();
       return;
     }
+    const printWindow: Window = iframe.contentWindow;
 
     let finished = false;
-    const finish = () => {
+    const cleanupTimerId = globalThis.setTimeout(finish, 60_000);
+
+    function finish() {
       if (finished) {
         return;
       }
       finished = true;
-      win.removeEventListener("afterprint", finish);
+      printWindow.removeEventListener("afterprint", finish);
+      globalThis.clearTimeout(cleanupTimerId);
       iframe.remove();
       resolve();
-    };
+    }
 
-    win.addEventListener("afterprint", finish);
-    window.setTimeout(finish, 120_000);
-    win.focus();
-    win.print();
+    printWindow.addEventListener("afterprint", finish);
+
+    if (import.meta.env.DEV && printRequestedAt !== undefined) {
+      const elapsed = Math.round(performance.now() - printRequestedAt);
+      console.info(`[receipt-print] click→print: ${elapsed}ms`);
+    }
+
+    printWindow.focus();
+    printWindow.print();
   });
 }
 
@@ -232,17 +146,17 @@ export async function printReceiptInIframe(
   options?: PrintReceiptInIframeOptions,
 ): Promise<void> {
   const meta = readReceiptPrintMeta(sourceRoot);
-  const timeoutMs = options?.timeoutMs ?? DEFAULT_FONT_TIMEOUT_MS;
+  const prepareTimeoutMs =
+    options?.prepareTimeoutMs ?? RECEIPT_PRINT_PREPARE_TIMEOUT_MS;
   const styles = collectReceiptPrintStyles();
   const layoutCss = buildReceiptIframePrintLayoutCss(
     meta.paperWidthMm,
     meta.isA4,
   );
 
-  const provisionalPageCss = buildReceiptPrintPageCss({
+  const pageCss = buildReceiptPrintPageCss({
     isA4: meta.isA4,
     paperWidthMm: meta.paperWidthMm,
-    contentHeightMm: meta.isA4 ? undefined : 400,
   });
 
   const receiptClone = cloneReceiptRoot(sourceRoot);
@@ -251,29 +165,27 @@ export async function printReceiptInIframe(
   try {
     const html = buildIframeDocumentHtml(
       receiptClone.outerHTML,
-      provisionalPageCss,
+      pageCss,
       layoutCss,
       styles,
     );
+
+    const docReadyPromise = waitForReceiptIframeDocument(
+      iframe,
+      receiptPrintRootPresent,
+      RECEIPT_IFRAME_MAX_TOTAL_WAIT_MS,
+    );
     iframe.srcdoc = html;
+    const prepareStartedAt = performance.now();
 
-    const doc = await waitForIframeDocument(iframe);
-    await waitForDocumentFonts(doc, timeoutMs);
-    await waitForImages(doc.body);
+    await finishReceiptIframePrepare(
+      iframe,
+      docReadyPromise,
+      prepareStartedAt,
+      prepareTimeoutMs,
+    );
 
-    if (!meta.isA4) {
-      // Measure only after fonts + images, and after one layout frame.
-      await waitForNextFrame(iframe.contentWindow);
-      const heightPx = measureReceiptHeightPx(doc);
-      const finalPageCss = buildReceiptPrintPageCss({
-        isA4: false,
-        paperWidthMm: meta.paperWidthMm,
-        contentHeightMm: cssPixelsToMm(heightPx),
-      });
-      setFinalPageSizeStyle(doc, finalPageCss);
-    }
-
-    await printIframeAndCleanup(iframe);
+    await printIframeAndCleanup(iframe, options?.printRequestedAt);
   } catch (error) {
     iframe.remove();
     throw error;

@@ -197,6 +197,29 @@
   font-weight: 500;
 }
 
+.receipt-order-note {
+  margin: 0;
+  text-align: left;
+}
+
+.receipt-order-note-label {
+  margin: 0 0 0.75mm;
+  font-size: var(--receipt-font-meta);
+  font-weight: 700;
+  line-height: var(--receipt-line-height-text);
+}
+
+.receipt-order-note-text {
+  margin: 0;
+  font-size: var(--receipt-font-items);
+  font-weight: 500;
+  line-height: var(--receipt-line-height-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-align: left;
+}
+
 .receipt-total-row {
   display: grid;
   grid-template-columns: 1fr minmax(var(--receipt-value-col-min), max-content);

@@ -4,21 +4,9 @@ import { describe, it } from "node:test";
 import {
   buildReceiptAtPageRule,
   buildReceiptPrintPageCss,
-  cssPixelsToMm,
-  CSS_PIXELS_PER_MM,
-  RECEIPT_THERMAL_MIN_PAGE_HEIGHT_MM,
-  RECEIPT_THERMAL_PAGE_HEIGHT_PADDING_MM,
-  RECEIPT_THERMAL_PAGE_HEIGHT_SAFETY_MM,
-  thermalPageHeightMm,
 } from "@/lib/receipt/buildReceiptPrintPageCss";
 
 describe("buildReceiptPrintPageCss", () => {
-  it("converts CSS pixels to millimeters at 96dpi", () => {
-    assert.ok(Math.abs(CSS_PIXELS_PER_MM - 3.779527559) < 0.0001);
-    assert.ok(Math.abs(cssPixelsToMm(96) - 25.4) < 0.01);
-    assert.ok(Math.abs(cssPixelsToMm(377.95) - 100) < 0.2);
-  });
-
   it("emits A4 portrait @page with 10mm margin", () => {
     assert.equal(
       buildReceiptAtPageRule({ isA4: true, paperWidthMm: 210 }),
@@ -26,43 +14,31 @@ describe("buildReceiptPrintPageCss", () => {
     );
   });
 
-  it("emits thermal @page with explicit width and measured height + padding", () => {
+  it("emits thermal @page with margin 0 only (no custom size height)", () => {
     const rule = buildReceiptAtPageRule({
       isA4: false,
       paperWidthMm: 58,
-      contentHeightMm: 120.04,
     });
-    const expectedHeight = thermalPageHeightMm(
-      120.04,
-      RECEIPT_THERMAL_PAGE_HEIGHT_PADDING_MM,
-    );
-    assert.equal(
-      rule,
-      `@page { size: 58mm ${expectedHeight}mm; margin: 0; }`,
-    );
+    assert.equal(rule, "@page { margin: 0; }");
+    assert.doesNotMatch(rule, /size:\s*\d+mm\s+\d+mm/);
+    assert.doesNotMatch(rule, /size:\s*58mm/);
   });
 
-  it("adds padding + safety margin and rounds up to 0.1mm", () => {
-    assert.equal(
-      thermalPageHeightMm(120.04, 3),
-      Math.ceil((120.04 + 3 + RECEIPT_THERMAL_PAGE_HEIGHT_SAFETY_MM) * 10) / 10,
-    );
-    assert.ok(thermalPageHeightMm(120.04, 3) >= 120.04 + 3);
-  });
-
-  it("enforces a minimum thermal page height", () => {
-    assert.equal(thermalPageHeightMm(0), RECEIPT_THERMAL_MIN_PAGE_HEIGHT_MM);
-    assert.equal(thermalPageHeightMm(Number.NaN), RECEIPT_THERMAL_MIN_PAGE_HEIGHT_MM);
-    assert.equal(thermalPageHeightMm(5), RECEIPT_THERMAL_MIN_PAGE_HEIGHT_MM);
+  it("thermal @page is the same for all paper widths", () => {
+    const rule80 = buildReceiptAtPageRule({
+      isA4: false,
+      paperWidthMm: 80,
+    });
+    assert.equal(rule80, "@page { margin: 0; }");
   });
 
   it("wraps @page in @media print for document injection", () => {
     const css = buildReceiptPrintPageCss({
       isA4: false,
       paperWidthMm: 80,
-      contentHeightMm: 200,
     });
     assert.match(css, /^@media print \{/);
-    assert.match(css, /size: 80mm/);
+    assert.match(css, /margin: 0/);
+    assert.doesNotMatch(css, /size:\s*80mm/);
   });
 });

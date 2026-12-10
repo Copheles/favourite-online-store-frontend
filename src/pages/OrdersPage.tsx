@@ -42,6 +42,7 @@ import { OrderStatusBadge } from "@/components/shared/pos/OrderStatusBadge";
 import { ExchangeOrderModal } from "@/components/forms/ExchangeOrderModal";
 import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
 import { printWhenFontsReady } from "@/lib/printWhenFontsReady";
+import { preloadReceiptFonts } from "@/lib/receipt/preloadReceiptFonts";
 import { useUrlEnumParam, useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -108,6 +109,11 @@ export function OrdersPage() {
     (message: string) => showToast("warning", message),
     [showToast],
   );
+  const handlePrintReceipt = useCallback(() => {
+    void printWhenFontsReady().catch(() => {
+      showToast("error", t("pos.orders.printFailed"));
+    });
+  }, [showToast, t]);
   const updateStatus = useUpdateOrderStatus();
   const addPaymentMutation = useAddOrderPayment();
   const exchangeMutation = useExchangeOrder();
@@ -137,6 +143,10 @@ export function OrdersPage() {
   const [exchangeOrderId, setExchangeOrderId] = useState<string | null>(null);
   const [detailCancelOpen, setDetailCancelOpen] = useState(false);
   const prevModeRef = useRef(mode);
+
+  useEffect(() => {
+    preloadReceiptFonts();
+  }, []);
 
   const appliedSearch = readUrlString(searchParams, "q");
   const customerId = readUrlString(searchParams, "customerId");
@@ -613,7 +623,7 @@ export function OrdersPage() {
                 <Button
                   className="flex-1"
                   variant="outline"
-                  onClick={() => void printWhenFontsReady()}
+                  onClick={handlePrintReceipt}
                 >
                   <Printer className="size-4" />
                   {t("pos.orders.print")}

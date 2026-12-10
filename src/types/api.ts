@@ -286,6 +286,8 @@ export interface SalesReportItem {
   productName: string;
   productCode: string;
   categoryName: string;
+  unitPrice: number | null;
+  discount: number | null;
   soldQty: number;
   grossAmount: number;
   discountAmount: number;

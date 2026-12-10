@@ -1,3 +1,4 @@
+import { ORDER_NOTES_MAX_LENGTH } from "@/lib/orderNotePrint";
 import { z } from "zod";
 import { optionalString, paymentTypeSchema } from "@/validation/common.validation";
 
@@ -10,7 +11,7 @@ export const getCheckoutSchema = (t: (key: string) => string) =>
     orderDiscount: z.number().min(0, t("pos.validation.minZero")),
     deliveryFee: z.number().min(0, t("pos.validation.minZero")),
     orderDate: z.string().min(1, t("pos.validation.dateRequired")),
-    notes: optionalString(1000),
+    notes: optionalString(ORDER_NOTES_MAX_LENGTH),
   });
 
 export type CheckoutFormValues = z.infer<

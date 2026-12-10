@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ import { RestockModal } from "@/components/shared/pos/RestockModal";
 import { OrderStatusBadge } from "@/components/shared/pos/OrderStatusBadge";
 import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
 import { printWhenFontsReady } from "@/lib/printWhenFontsReady";
+import { preloadReceiptFonts } from "@/lib/receipt/preloadReceiptFonts";
 import {
   LoadingState,
   PageHeader,
@@ -33,22 +35,28 @@ import { useBranch } from "@/hooks/useBranch";
 import { useAuth } from "@/hooks/useAuth";
 import { useSaleCartResize } from "@/hooks/useSaleCartResize";
 import { getCustomer } from "@/apis/customer.api";
+import { getProductById } from "@/apis/product.api";
 import { useOrderReceipt } from "@/hooks/useOrders";
 import { useCheckout } from "@/hooks/usePos";
 import {
   applyLineEdit,
   calcLineTotal,
   calcNetTotal,
+  cartLineShowsStockWarning,
   changeLineQuantityByDelta,
-  formatLinePriceBreakdown,
-  formatSegmentUnitLabel,
+  findNewlyOverStockProductIds,
+  getCartLineStockWarning,
   getLineDiscount,
   getLineEditPrefill,
   getLineFinalPrice,
   getUnitPrice,
-  lineHasPriceBreakdown,
   lineQuantity,
   lineTotal,
+  mergeResumeCartProductRefresh,
+  productDetailToPosProduct,
+  refreshCartLinesWithProductCatalog,
+  removeLine as removeCartLine,
+  syncCartLineProducts,
   toCheckoutItems,
   type CartLine,
   type LineEditInput,
@@ -58,11 +66,14 @@ import { getOrderNetTotal } from "@/lib/order";
 import {
   clearPersistedCart,
   createDraftId,
-  loadDrafts,
+  evaluateDraftsPersist,
+  loadSaleDraftsSnapshot,
   loadPersistedCart,
   persistCart,
-  saveDrafts,
+  persistSaleDraftsSnapshot,
   SALE_CLEAR_CART_EVENT,
+  type DraftsPersistMarker,
+  type SaleDraftsSnapshot,
   tryAddToCart,
   type SaleDraft,
 } from "@/lib/sale";
@@ -72,12 +83,14 @@ import {
   validatePaidAmount,
   type CheckoutFormValues,
 } from "@/validation/checkout.validation";
+import { queryKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 
 const CART_PERSIST_DEBOUNCE_MS = 200;
 
 export function SalePage() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const { canRestock, currentBranchId } = useBranch();
   const { canWrite } = useAuth();
   const { toasts, showToast, dismiss } = usePosToast();
@@ -98,10 +111,14 @@ export function SalePage() {
     startWidthResize,
   } = useSaleCartResize();
   const [cart, setCart] = useState<CartLine[]>(() => loadPersistedCart());
-  const cartRef = useRef(cart);
-  cartRef.current = cart;
-  const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<SaleDraft[]>(() => loadDrafts());
+  const cartRef = useRef<CartLine[]>(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+  const [editingLineId, setEditingLineId] = useState<string | null>(null);
+  const [draftsStorage, setDraftsStorage] =
+    useState<SaleDraftsSnapshot>(loadSaleDraftsSnapshot);
+  const drafts = draftsStorage.drafts;
   const [draftsOpen, setDraftsOpen] = useState(false);
   const [restockOpen, setRestockOpen] = useState(false);
   const [mobileView, setMobileView] = useState<"products" | "cart">("products");
@@ -109,6 +126,13 @@ export function SalePage() {
     null,
   );
   const [selectedCustomerName, setSelectedCustomerName] = useState("");
+  const stockWarningToastShown = useRef(new Set<string>());
+  const catalogProductsRef = useRef(new Map<string, PosProduct>());
+  const draftsPersistMarkerRef = useRef<DraftsPersistMarker>({ kind: "initial" });
+
+  useEffect(() => {
+    preloadReceiptFonts();
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -118,14 +142,27 @@ export function SalePage() {
   }, [cart]);
 
   useEffect(() => {
-    saveDrafts(drafts);
-  }, [drafts]);
+    const decision = evaluateDraftsPersist(
+      draftsStorage.drafts,
+      draftsPersistMarkerRef.current,
+    );
+    draftsPersistMarkerRef.current = decision.marker;
+    if (!decision.shouldPersist) return;
+
+    const toPersist: SaleDraftsSnapshot = {
+      drafts: draftsStorage.drafts,
+      orphanEntries: draftsStorage.orphanEntries,
+      corruptRaw: null,
+    };
+    persistSaleDraftsSnapshot(toPersist);
+  }, [draftsStorage]);
 
   useEffect(() => {
     function handleClearCartEvent() {
       cartRef.current = [];
       setCart([]);
       clearPersistedCart();
+      stockWarningToastShown.current.clear();
       showToast("info", t("pos.sale.cartCleared"));
     }
     window.addEventListener(SALE_CLEAR_CART_EVENT, handleClearCartEvent);
@@ -151,21 +188,80 @@ export function SalePage() {
     },
   });
 
+  const applyCartUpdate = useCallback(
+    (nextLines: CartLine[]) => {
+      const previous = cartRef.current;
+      cartRef.current = nextLines;
+      setCart(nextLines);
+      const newlyOver = findNewlyOverStockProductIds(previous, nextLines);
+      for (const productId of newlyOver) {
+        if (stockWarningToastShown.current.has(productId)) continue;
+        stockWarningToastShown.current.add(productId);
+        const line = nextLines.find((entry) => entry.product.productId === productId);
+        if (!line) continue;
+        const warning = getCartLineStockWarning(line, nextLines);
+        if (!warning) continue;
+        showToast(
+          "info",
+          t("pos.sale.stockWarningToast", {
+            name: line.product.name,
+            stock: warning.stockQty,
+            projected: warning.projectedStock,
+          }),
+        );
+      }
+    },
+    [showToast, t],
+  );
+
+  const resetStockWarningToasts = useCallback(() => {
+    stockWarningToastShown.current.clear();
+  }, []);
+
+  const handleCatalogProductsChange = useCallback(
+    (products: readonly PosProduct[]) => {
+      const map = new Map(products.map((item) => [item.productId, item]));
+      catalogProductsRef.current = map;
+      const synced = syncCartLineProducts(cartRef.current, map);
+      if (synced !== cartRef.current) {
+        cartRef.current = synced;
+        setCart(synced);
+      }
+    },
+    [],
+  );
+
+  const resolveCartProductSnapshots = useCallback(
+    async (lines: CartLine[]) => {
+      return refreshCartLinesWithProductCatalog(
+        lines,
+        catalogProductsRef.current,
+        async (productId) => {
+          try {
+            const detail = await getProductById(
+              productId,
+              currentBranchId ?? undefined,
+            );
+            return productDetailToPosProduct(detail);
+          } catch {
+            return null;
+          }
+        },
+      );
+    },
+    [currentBranchId],
+  );
+
   const addProductToCart = useCallback(
     (product: PosProduct) => {
       if (!canWrite) {
         showToast("info", t("pos.sale.readOnlyCheckout"));
         return;
       }
-      const { lines, result } = tryAddToCart(cartRef.current, product);
-      cartRef.current = lines;
-      setCart(lines);
-
-      if (result === "unchanged") {
-        return;
-      }
+      const { lines } = tryAddToCart(cartRef.current, product);
+      applyCartUpdate(lines);
     },
-    [canWrite, t, showToast],
+    [applyCartUpdate, canWrite, t, showToast],
   );
 
   const handleRestockOpen = useCallback(() => {
@@ -179,22 +275,14 @@ export function SalePage() {
     [],
   );
 
-  function updateQty(productId: string, delta: number) {
-    const nextCart = cartRef.current
-      .map((line) => {
-        if (line.product.productId !== productId) return line;
-        return changeLineQuantityByDelta(line, delta, line.product);
-      })
-      .filter((line): line is CartLine => line !== null);
-
-    cartRef.current = nextCart;
-    setCart(nextCart);
+  function updateQty(lineId: string, delta: number) {
+    const line = cartRef.current.find((entry) => entry.id === lineId);
+    if (!line) return;
+    applyCartUpdate(changeLineQuantityByDelta(cartRef.current, lineId, delta));
   }
 
-  function removeLine(productId: string) {
-    const nextCart = cartRef.current.filter(
-      (line) => line.product.productId !== productId,
-    );
+  function removeLine(lineId: string) {
+    const nextCart = removeCartLine(cartRef.current, lineId);
     cartRef.current = nextCart;
     setCart(nextCart);
   }
@@ -203,38 +291,37 @@ export function SalePage() {
     cartRef.current = [];
     setCart([]);
     clearPersistedCart();
+    resetStockWarningToasts();
     showToast("info", t("pos.sale.cartCleared"));
   }
 
-  function handleSaveLineEdit(productId: string, input: LineEditInput) {
-    const existing = cartRef.current.find(
-      (line) => line.product.productId === productId,
-    );
+  function handleSaveLineEdit(lineId: string, input: LineEditInput) {
+    const existing = cartRef.current.find((line) => line.id === lineId);
     if (!existing) {
-      setEditingProductId(null);
+      setEditingLineId(null);
       return;
     }
 
-    const { line: updatedLine, changed } = applyLineEdit(existing, input);
+    const { lines: nextCart, changed, merged } = applyLineEdit(
+      cartRef.current,
+      lineId,
+      input,
+    );
     if (!changed) {
-      setEditingProductId(null);
+      setEditingLineId(null);
       return;
     }
 
-    const nextCart = updatedLine
-      ? cartRef.current.map((line) =>
-          line.product.productId === productId ? updatedLine : line,
-        )
-      : cartRef.current.filter((line) => line.product.productId !== productId);
-
-    cartRef.current = nextCart;
-    setCart(nextCart);
-    setEditingProductId(null);
+    applyCartUpdate(nextCart);
+    if (merged) {
+      showToast("info", t("pos.sale.mergedWithExistingLine"));
+    }
+    setEditingLineId(null);
   }
 
   const editingLine = useMemo(
-    () => cart.find((line) => line.product.productId === editingProductId) ?? null,
-    [cart, editingProductId],
+    () => cart.find((line) => line.id === editingLineId) ?? null,
+    [cart, editingLineId],
   );
 
   function buildDraftFromCurrent(): SaleDraft | null {
@@ -268,6 +355,7 @@ export function SalePage() {
     cartRef.current = [];
     setCart([]);
     clearPersistedCart();
+    resetStockWarningToasts();
     form.reset({
       customerId: "",
       status: "COMPLETED",
@@ -284,7 +372,11 @@ export function SalePage() {
   function handleHoldOrder() {
     const draft = buildDraftFromCurrent();
     if (!draft) return;
-    setDrafts((prev) => [draft, ...prev]);
+    setDraftsStorage((prev) => ({
+      ...prev,
+      drafts: [draft, ...prev.drafts],
+      corruptRaw: null,
+    }));
     resetCartAndForm();
     showToast("success", t("pos.sale.held"));
   }
@@ -294,13 +386,30 @@ export function SalePage() {
     if (!draft) return;
 
     const currentDraft = buildDraftFromCurrent();
-    setDrafts((prev) => {
-      const withoutResumed = prev.filter((d) => d.id !== id);
-      return currentDraft ? [currentDraft, ...withoutResumed] : withoutResumed;
+    setDraftsStorage((prev) => {
+      const withoutResumed = prev.drafts.filter((d) => d.id !== id);
+      const nextDrafts = currentDraft
+        ? [currentDraft, ...withoutResumed]
+        : withoutResumed;
+      return { ...prev, drafts: nextDrafts, corruptRaw: null };
     });
 
-    cartRef.current = draft.lines;
-    setCart(draft.lines);
+    resetStockWarningToasts();
+    const resumedLines = draft.lines;
+    cartRef.current = resumedLines;
+    setCart(resumedLines);
+    const cartBeforeFetch = resumedLines;
+    void resolveCartProductSnapshots(resumedLines).then((refreshed) => {
+      const next = mergeResumeCartProductRefresh(
+        cartBeforeFetch,
+        cartRef.current,
+        refreshed,
+      );
+      if (next !== cartRef.current) {
+        cartRef.current = next;
+        setCart(next);
+      }
+    });
     form.reset({
       customerId: draft.checkout.customerId,
       status: draft.checkout.status ?? "COMPLETED",
@@ -323,7 +432,11 @@ export function SalePage() {
   }
 
   function handleDeleteDraft(id: string) {
-    setDrafts((prev) => prev.filter((d) => d.id !== id));
+    setDraftsStorage((prev) => ({
+      ...prev,
+      drafts: prev.drafts.filter((d) => d.id !== id),
+      corruptRaw: null,
+    }));
     showToast("info", t("pos.sale.draftDeleted"));
   }
 
@@ -375,6 +488,7 @@ export function SalePage() {
           cartRef.current = [];
           setCart([]);
           clearPersistedCart();
+          resetStockWarningToasts();
           form.reset({
             customerId: "",
             status: "COMPLETED",
@@ -545,14 +659,12 @@ export function SalePage() {
                   <div className="min-h-0 flex-1 overflow-y-auto">
                     {cart.map((line) => (
                       <div
-                        key={line.product.productId}
+                        key={line.id}
                         className="grid grid-cols-[minmax(0,1fr)_88px_72px_32px] items-center gap-2 border-b border-border/50 px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_96px_80px_36px] sm:px-3.5"
                       >
                         <button
                           type="button"
-                          onClick={() =>
-                            setEditingProductId(line.product.productId)
-                          }
+                          onClick={() => setEditingLineId(line.id)}
                           className="group flex min-w-0 items-center gap-1.5 rounded-md py-0.5 pr-1 text-left transition-colors hover:text-primary"
                           title={t("pos.sale.editItem")}
                         >
@@ -564,24 +676,24 @@ export function SalePage() {
                               <Pencil className="size-3 shrink-0 text-muted-foreground/60 group-hover:text-primary" />
                             </span>
                             <span className="mt-0.5 flex flex-col gap-0.5 text-xs tabular-nums text-muted-foreground">
-                              {lineHasPriceBreakdown(line) ? (
-                                <span
-                                  className="text-[11px] leading-snug text-muted-foreground/90"
-                                  title={t("pos.sale.cartPriceBreakdown")}
-                                >
-                                  <span className="sr-only">
-                                    {t("pos.sale.cartPriceBreakdown")}:{" "}
+                              <span className="flex items-center gap-1.5">
+                                {formatMoney(getLineFinalPrice(line))}
+                                {getLineDiscount(line) > 0 && (
+                                  <span className="text-[11px] text-muted-foreground/70 line-through">
+                                    {formatMoney(getUnitPrice(line))}
                                   </span>
-                                  {formatLinePriceBreakdown(line, formatMoney)}
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-1.5">
-                                  {formatMoney(getLineFinalPrice(line))}
-                                  {getLineDiscount(line) > 0 && (
-                                    <span className="text-[11px] text-muted-foreground/70 line-through">
-                                      {formatMoney(getUnitPrice(line))}
-                                    </span>
-                                  )}
+                                )}
+                              </span>
+                              {cartLineShowsStockWarning(line, cart) && (
+                                <span className="inline-flex w-fit rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:text-amber-100">
+                                  {t("pos.sale.stockWarningBadge", {
+                                    stock:
+                                      getCartLineStockWarning(line, cart)
+                                        ?.stockQty ?? 0,
+                                    projected:
+                                      getCartLineStockWarning(line, cart)
+                                        ?.projectedStock ?? 0,
+                                  })}
                                 </span>
                               )}
                             </span>
@@ -594,9 +706,7 @@ export function SalePage() {
                             size="icon"
                             variant="outline"
                             className="size-7 rounded-md"
-                            onClick={() =>
-                              updateQty(line.product.productId, -1)
-                            }
+                            onClick={() => updateQty(line.id, -1)}
                           >
                             <Minus className="size-3" />
                           </Button>
@@ -608,9 +718,7 @@ export function SalePage() {
                             size="icon"
                             variant="outline"
                             className="size-7 rounded-md"
-                            onClick={() =>
-                              updateQty(line.product.productId, 1)
-                            }
+                            onClick={() => updateQty(line.id, 1)}
                           >
                             <Plus className="size-3" />
                           </Button>
@@ -626,7 +734,7 @@ export function SalePage() {
                             size="icon"
                             variant="ghost"
                             className="size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                            onClick={() => removeLine(line.product.productId)}
+                            onClick={() => removeLine(line.id)}
                           >
                             <Trash2 className="size-3.5" />
                           </Button>
@@ -678,6 +786,7 @@ export function SalePage() {
           canRestock={canRestock}
           onAddProduct={addProductToCart}
           onRestock={handleRestockOpen}
+          onCatalogProductsChange={handleCatalogProductsChange}
           className={
             mobileView === "products" ? "flex" : "hidden lg:flex"
           }
@@ -695,10 +804,8 @@ export function SalePage() {
       {editingLine && (
         <CartItemEditModal
           line={editingLine}
-          onClose={() => setEditingProductId(null)}
-          onSave={(patch) =>
-            handleSaveLineEdit(editingLine.product.productId, patch)
-          }
+          onClose={() => setEditingLineId(null)}
+          onSave={(patch) => handleSaveLineEdit(editingLine.id, patch)}
         />
       )}
       {draftsOpen && (
@@ -712,7 +819,10 @@ export function SalePage() {
       {canRestock && restockOpen && (
         <RestockModal
           onClose={() => setRestockOpen(false)}
-          onSuccess={() => showToast("success", t("pos.stock.restockSuccess"))}
+          onSuccess={() => {
+            showToast("success", t("pos.stock.restockSuccess"));
+            void queryClient.invalidateQueries({ queryKey: queryKeys.pos.all });
+          }}
         />
       )}
       <PosToaster toasts={toasts} onDismiss={dismiss} />
@@ -757,23 +867,13 @@ function CartItemEditModal({
   const hasError = Boolean(qtyError || priceError || discountError);
   const previewLineTotal = useMemo(() => {
     if (hasError || qtyNum < 1) return 0;
-    const result = applyLineEdit(line, {
+    return lineTotal({
+      ...line,
       quantity: qtyNum,
       unitPrice: priceNum,
       discount: discountNum,
-      initialUnitPrice: prefill.unitPrice,
-      initialDiscount: prefill.discount,
     });
-    return result.line ? lineTotal(result.line) : 0;
-  }, [
-    line,
-    qtyNum,
-    priceNum,
-    discountNum,
-    prefill.unitPrice,
-    prefill.discount,
-    hasError,
-  ]);
+  }, [line, qtyNum, priceNum, discountNum, hasError]);
 
   function handleSubmit() {
     if (hasError) return;
@@ -794,24 +894,6 @@ function CartItemEditModal({
       closeLabel={t("pos.sale.cancel")}
     >
       <div className="mt-4 space-y-4">
-        {prefill.multiSegment && (
-          <div className="space-y-1.5 rounded-lg border border-border/60 bg-muted/20 px-3 py-2">
-            <p className="text-xs font-semibold text-muted-foreground">
-              {t("pos.sale.cartPriceBreakdown")}
-            </p>
-            <ul className="space-y-0.5 text-xs tabular-nums text-foreground">
-              {line.segments.map((segment, index) => (
-                <li key={index}>
-                  {formatSegmentUnitLabel(segment, formatMoney)}
-                </li>
-              ))}
-            </ul>
-            <p className="text-[11px] leading-snug text-muted-foreground">
-              {t("pos.sale.editMixedPriceHint")}
-            </p>
-          </div>
-        )}
-
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-muted-foreground">
             {t("pos.sale.quantity")}
@@ -989,12 +1071,19 @@ function SaleSuccessScreen({
   onNewSale: () => void;
 }) {
   const { t } = useTranslation();
+  const { toasts, showToast, dismiss } = usePosToast();
+  const handlePrintReceipt = useCallback(() => {
+    void printWhenFontsReady().catch(() => {
+      showToast("error", t("pos.orders.printFailed"));
+    });
+  }, [showToast, t]);
   const receiptQuery = useOrderReceipt(order.id);
   const netTotal = getOrderNetTotal(order);
   const changeAmount = toMoney(order.payment?.changeAmount);
 
   return (
-    <PosPageShell>
+    <>
+      <PosPageShell>
       <div className="mx-auto max-w-2xl">
         <PageHeader
           title={t("pos.sale.successTitle")}
@@ -1069,7 +1158,7 @@ function SaleSuccessScreen({
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <Button
               variant="outline"
-              onClick={() => void printWhenFontsReady()}
+              onClick={handlePrintReceipt}
               disabled={!receiptQuery.data}
             >
               {t("pos.orders.print")}
@@ -1084,5 +1173,7 @@ function SaleSuccessScreen({
         </div>
       </div>
     </PosPageShell>
+      <PosToaster toasts={toasts} onDismiss={dismiss} />
+    </>
   );
 }

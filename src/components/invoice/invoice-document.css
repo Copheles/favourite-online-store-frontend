@@ -217,6 +217,47 @@
   padding-bottom: 9px;
 }
 
+.invoice-order-note {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: start;
+  width: 100%;
+  margin: 12px 0 14px;
+  padding: 8px 12px;
+  border: 1px solid #bdbdbd;
+  border-left: 3px solid #333;
+  border-radius: 0;
+  background: #fafafa;
+}
+
+.invoice-order-note-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #111;
+  white-space: nowrap;
+}
+
+.invoice-order-note-text {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #222;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.invoice--capturing .invoice-order-note-label,
+.invoice--capturing .invoice-order-note-text {
+  padding-top: 2px;
+  padding-bottom: 4px;
+}
+
 .invoice-footer-note {
   margin: 12px 0 0;
   font-size: 11px;

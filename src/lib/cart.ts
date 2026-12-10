@@ -1,15 +1,12 @@
-import type { PosProduct } from "@/types/api";
+import type { PosProduct, Product } from "@/types/api";
 import { toMoney } from "@/lib/format";
 
-export type CartPriceSegment = {
+export interface CartLine {
+  id: string;
+  product: PosProduct;
   quantity: number;
   unitPrice: number;
   discount: number;
-};
-
-export interface CartLine {
-  product: PosProduct;
-  segments: CartPriceSegment[];
 }
 
 export type CartCheckoutItem = {
@@ -19,6 +16,32 @@ export type CartCheckoutItem = {
   discount: number;
 };
 
+export type CartLineEditInput = {
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+};
+
+export type SetLinePriceResult = {
+  lines: CartLine[];
+  merged: boolean;
+};
+
+export function createCartLineId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `line-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function cartLineMatchKey(
+  productId: string,
+  unitPrice: number,
+  discount: number,
+): string {
+  return `${productId}:${toMoney(unitPrice)}:${toMoney(discount)}`;
+}
+
 export function getCatalogUnitPrice(product: PosProduct): number {
   return toMoney(product.sellingPrice);
 }
@@ -27,184 +50,69 @@ export function getCatalogDiscount(product: PosProduct): number {
   return toMoney(product.discount);
 }
 
-function segmentFinalUnit(segment: CartPriceSegment): number {
-  return Math.max(toMoney(segment.unitPrice) - toMoney(segment.discount), 0);
-}
-
-function segmentsMatchPrice(a: CartPriceSegment, b: CartPriceSegment): boolean {
+export function lineMatchesCatalogPrice(
+  line: CartLine,
+  product: PosProduct,
+): boolean {
   return (
-    toMoney(a.unitPrice) === toMoney(b.unitPrice) &&
-    toMoney(a.discount) === toMoney(b.discount)
+    line.product.productId === product.productId &&
+    toMoney(line.unitPrice) === getCatalogUnitPrice(product) &&
+    toMoney(line.discount) === getCatalogDiscount(product)
   );
 }
 
-export function mergeAdjacentSegments(
-  segments: CartPriceSegment[],
-): CartPriceSegment[] {
-  const merged: CartPriceSegment[] = [];
-  for (const segment of segments) {
-    const qty = Math.floor(segment.quantity);
-    if (qty < 1) continue;
-    const normalized: CartPriceSegment = {
-      quantity: qty,
-      unitPrice: toMoney(segment.unitPrice),
-      discount: toMoney(segment.discount),
-    };
-    const last = merged[merged.length - 1];
-    if (last && segmentsMatchPrice(last, normalized)) {
-      last.quantity += normalized.quantity;
-    } else {
-      merged.push({ ...normalized });
-    }
-  }
-  return merged;
-}
-
-function catalogSegment(product: PosProduct, quantity = 1): CartPriceSegment {
-  return {
-    quantity: Math.max(1, Math.floor(quantity)),
-    unitPrice: getCatalogUnitPrice(product),
-    discount: getCatalogDiscount(product),
-  };
+export function totalProductQty(lines: CartLine[], productId: string): number {
+  return lines
+    .filter((line) => line.product.productId === productId)
+    .reduce((sum, line) => sum + line.quantity, 0);
 }
 
 export function lineQuantity(line: CartLine): number {
-  return line.segments.reduce((sum, segment) => sum + segment.quantity, 0);
+  return line.quantity;
+}
+
+export function lineUnitFinal(line: CartLine): number {
+  return Math.max(toMoney(line.unitPrice) - toMoney(line.discount), 0);
 }
 
 export function lineTotal(line: CartLine): number {
-  return toMoney(
-    line.segments.reduce(
-      (sum, segment) => sum + segmentFinalUnit(segment) * segment.quantity,
-      0,
-    ),
-  );
-}
-
-export function lineHasPriceBreakdown(line: CartLine): boolean {
-  return line.segments.length > 1;
-}
-
-export function formatLinePriceBreakdown(
-  line: CartLine,
-  formatMoney: (value: number) => string,
-): string {
-  return line.segments
-    .map((segment) => `${segment.quantity} × ${formatMoney(segmentFinalUnit(segment))}`)
-    .join(" + ");
-}
-
-export function formatSegmentUnitLabel(
-  segment: CartPriceSegment,
-  formatMoney: (value: number) => string,
-): string {
-  return `${segment.quantity} × ${formatMoney(segmentFinalUnit(segment))}`;
+  return toMoney(lineUnitFinal(line) * line.quantity);
 }
 
 export function getUnitPrice(line: CartLine): number {
-  const qty = lineQuantity(line);
-  if (qty <= 0) return getCatalogUnitPrice(line.product);
-  const weighted = line.segments.reduce(
-    (sum, segment) => sum + toMoney(segment.unitPrice) * segment.quantity,
-    0,
-  );
-  return toMoney(weighted / qty);
+  return toMoney(line.unitPrice);
 }
 
 export function getLineDiscount(line: CartLine): number {
-  const qty = lineQuantity(line);
-  if (qty <= 0) return getCatalogDiscount(line.product);
-  const weighted = line.segments.reduce(
-    (sum, segment) => sum + toMoney(segment.discount) * segment.quantity,
-    0,
-  );
-  return toMoney(weighted / qty);
+  return toMoney(line.discount);
 }
 
 export function getLineFinalPrice(line: CartLine): number {
-  const qty = lineQuantity(line);
-  if (qty <= 0) {
-    return Math.max(
-      getCatalogUnitPrice(line.product) - getCatalogDiscount(line.product),
-      0,
-    );
-  }
-  return toMoney(lineTotal(line) / qty);
+  return lineUnitFinal(line);
 }
 
-export function getLineEditPrefill(line: CartLine): {
-  unitPrice: number;
-  discount: number;
-  multiSegment: boolean;
-} {
-  if (lineHasPriceBreakdown(line)) {
-    return {
-      unitPrice: getCatalogUnitPrice(line.product),
-      discount: getCatalogDiscount(line.product),
-      multiSegment: true,
-    };
-  }
-  const segment = line.segments[0]!;
+export function getLineEditPrefill(line: CartLine): CartLineEditInput {
   return {
-    unitPrice: toMoney(segment.unitPrice),
-    discount: toMoney(segment.discount),
-    multiSegment: false,
+    quantity: line.quantity,
+    unitPrice: toMoney(line.unitPrice),
+    discount: toMoney(line.discount),
   };
 }
 
-export type LineEditInput = {
-  quantity: number;
-  unitPrice: number;
-  discount: number;
-  initialUnitPrice: number;
-  initialDiscount: number;
-};
-
-export function applyLineEdit(
-  line: CartLine,
-  input: LineEditInput,
-): { line: CartLine | null; changed: boolean } {
-  const targetQty = Math.floor(input.quantity);
-  if (targetQty < 1) {
-    return { line: null, changed: true };
-  }
-
-  const priceChanged =
-    toMoney(input.unitPrice) !== toMoney(input.initialUnitPrice);
-  const discountChanged =
-    toMoney(input.discount) !== toMoney(input.initialDiscount);
-  const qtyChanged = targetQty !== lineQuantity(line);
-
-  if (!priceChanged && !discountChanged && !qtyChanged) {
-    return { line, changed: false };
-  }
-
-  if (priceChanged || discountChanged) {
-    return {
-      line: setLinePrice(line, {
-        quantity: targetQty,
-        unitPrice: input.unitPrice,
-        discount: input.discount,
-      }),
-      changed: true,
-    };
-  }
-
-  if (line.segments.length === 1) {
-    return {
-      line: setLinePrice(line, {
-        quantity: targetQty,
-        unitPrice: input.unitPrice,
-        discount: input.discount,
-      }),
-      changed: true,
-    };
-  }
-
-  const delta = targetQty - lineQuantity(line);
+export function createCartLine(
+  product: PosProduct,
+  quantity = 1,
+  unitPrice?: number,
+  discount?: number,
+): CartLine {
   return {
-    line: changeLineQuantityByDelta(line, delta, line.product),
-    changed: true,
+    id: createCartLineId(),
+    product,
+    quantity: Math.max(1, Math.floor(quantity)),
+    unitPrice:
+      unitPrice !== undefined ? toMoney(unitPrice) : getCatalogUnitPrice(product),
+    discount:
+      discount !== undefined ? toMoney(discount) : getCatalogDiscount(product),
   };
 }
 
@@ -218,15 +126,7 @@ export function calcCartSubtotal(lines: CartLine[]): number {
 
 export function calcItemDiscountTotal(lines: CartLine[]): number {
   return toMoney(
-    lines.reduce(
-      (sum, line) =>
-        sum +
-        line.segments.reduce(
-          (segSum, segment) => segSum + toMoney(segment.discount) * segment.quantity,
-          0,
-        ),
-      0,
-    ),
+    lines.reduce((sum, line) => sum + toMoney(line.discount) * line.quantity, 0),
   );
 }
 
@@ -247,127 +147,268 @@ export function calcNetTotal(
   );
 }
 
-export function appendCatalogUnit(line: CartLine, product: PosProduct): CartLine {
-  const incoming = catalogSegment(product, 1);
-  const segments = [...line.segments];
-  const last = segments[segments.length - 1];
-  if (last && segmentsMatchPrice(last, incoming)) {
-    segments[segments.length - 1] = {
-      ...last,
-      quantity: last.quantity + 1,
-    };
-  } else {
-    segments.push(incoming);
-  }
+export function refreshProductOnLines(
+  lines: CartLine[],
+  product: PosProduct,
+): CartLine[] {
+  return lines.map((line) =>
+    line.product.productId === product.productId ? { ...line, product } : line,
+  );
+}
+
+function stockStatusForPosProduct(stockQty: number): PosProduct["stockStatus"] {
+  if (stockQty <= 0) return "OUT_OF_STOCK";
+  if (stockQty <= 5) return "LOW_STOCK";
+  return "IN_STOCK";
+}
+
+export function productDetailToPosProduct(product: Product): PosProduct {
+  const sellingPrice = toMoney(product.sellingPrice);
+  const discount = toMoney(product.discount);
+  const finalPrice = Math.max(sellingPrice - discount, 0);
   return {
-    product,
-    segments: mergeAdjacentSegments(segments),
+    productId: product.id,
+    name: product.name,
+    code: product.code,
+    barcode: product.barcode,
+    sellingPrice,
+    discount,
+    finalPrice,
+    stockQty: product.stockQty,
+    stockStatus: stockStatusForPosProduct(product.stockQty),
+    isSellable: product.isActive,
+    topCategory: product.topCategory ?? {
+      id: product.topCategoryId,
+      name: "",
+      type: "TOP",
+    },
+    subCategory: product.subCategory ?? {
+      id: product.subCategoryId ?? "",
+      name: "",
+      type: "SUB",
+      parentId: product.topCategoryId,
+    },
   };
+}
+
+export function collectCartProductIds(lines: CartLine[]): string[] {
+  return [...new Set(lines.map((line) => line.product.productId))];
+}
+
+export async function refreshCartLinesWithProductCatalog(
+  lines: CartLine[],
+  catalogById: ReadonlyMap<string, PosProduct>,
+  resolveMissingProduct: (
+    productId: string,
+  ) => Promise<PosProduct | null>,
+): Promise<CartLine[]> {
+  const merged = new Map(catalogById);
+  const missing = collectCartProductIds(lines).filter(
+    (productId) => !merged.has(productId),
+  );
+  await Promise.all(
+    missing.map(async (productId) => {
+      const product = await resolveMissingProduct(productId);
+      if (product) {
+        merged.set(productId, product);
+      }
+    }),
+  );
+  return syncCartLineProducts(lines, merged);
+}
+
+/** After async product refresh on draft resume: replace cart only if it is unchanged; otherwise sync products only. */
+export function mergeResumeCartProductRefresh(
+  cartBeforeFetch: CartLine[],
+  currentCart: CartLine[],
+  refreshedLines: CartLine[],
+): CartLine[] {
+  if (currentCart === cartBeforeFetch) {
+    return refreshedLines;
+  }
+  const productsById = new Map<string, PosProduct>();
+  for (const line of refreshedLines) {
+    productsById.set(line.product.productId, line.product);
+  }
+  return syncCartLineProducts(currentCart, productsById);
+}
+
+export function syncCartLineProducts(
+  lines: CartLine[],
+  productsById: ReadonlyMap<string, PosProduct>,
+): CartLine[] {
+  let changed = false;
+  const next = lines.map((line) => {
+    const fresh = productsById.get(line.product.productId);
+    if (!fresh || fresh === line.product) {
+      return line;
+    }
+    changed = true;
+    return { ...line, product: fresh };
+  });
+  return changed ? next : lines;
 }
 
 export function addUnit(
   lines: CartLine[],
   product: PosProduct,
 ): CartLine[] {
-  const index = lines.findIndex(
-    (line) => line.product.productId === product.productId,
-  );
+  const index = lines.findIndex((line) => lineMatchesCatalogPrice(line, product));
+  let next: CartLine[];
   if (index < 0) {
-    return [
-      ...lines,
-      { product, segments: mergeAdjacentSegments([catalogSegment(product, 1)]) },
-    ];
+    next = [...lines, createCartLine(product)];
+  } else {
+    next = [...lines];
+    const line = next[index]!;
+    next[index] = { ...line, quantity: line.quantity + 1 };
   }
-  const next = [...lines];
-  next[index] = appendCatalogUnit(lines[index]!, product);
-  return next;
+  return refreshProductOnLines(next, product);
 }
 
-export function setLinePrice(
-  line: CartLine,
-  patch: { quantity: number; unitPrice: number; discount: number },
-): CartLine {
-  const quantity = Math.floor(patch.quantity);
-  const unitPrice = toMoney(patch.unitPrice);
-  const discount = toMoney(patch.discount);
-  return {
-    product: line.product,
-    segments: mergeAdjacentSegments([
-      {
-        quantity: Math.max(1, quantity),
-        unitPrice,
-        discount,
-      },
-    ]),
-  };
-}
-
-export function decrementLineQuantity(
-  line: CartLine,
-  amount = 1,
-): CartLine | null {
-  let remaining = Math.max(1, Math.floor(amount));
-  const segments = line.segments.map((segment) => ({ ...segment }));
-
-  while (remaining > 0 && segments.length > 0) {
-    const lastIndex = segments.length - 1;
-    const last = segments[lastIndex]!;
-    if (last.quantity <= remaining) {
-      remaining -= last.quantity;
-      segments.pop();
-    } else {
-      last.quantity -= remaining;
-      remaining = 0;
-    }
+export function changeLineQuantity(
+  lines: CartLine[],
+  lineId: string,
+  quantity: number,
+): CartLine[] {
+  const targetQty = Math.floor(quantity);
+  if (targetQty < 1) {
+    return lines.filter((line) => line.id !== lineId);
   }
-
-  if (segments.length === 0) {
-    return null;
-  }
-
-  return {
-    ...line,
-    segments: mergeAdjacentSegments(segments),
-  };
+  return lines.map((line) =>
+    line.id === lineId ? { ...line, quantity: targetQty } : line,
+  );
 }
 
 export function changeLineQuantityByDelta(
-  line: CartLine,
+  lines: CartLine[],
+  lineId: string,
   delta: number,
-  product: PosProduct,
-): CartLine | null {
-  if (delta === 0) return line;
-  if (delta > 0) {
-    let updated = line;
-    for (let i = 0; i < delta; i += 1) {
-      updated = appendCatalogUnit(updated, product);
-    }
-    return updated;
+): CartLine[] {
+  const line = lines.find((entry) => entry.id === lineId);
+  if (!line || delta === 0) {
+    return lines;
+  }
+  return changeLineQuantity(lines, lineId, line.quantity + delta);
+}
+
+function mergeLinesWithMatchingKey(
+  lines: CartLine[],
+  anchorLineId: string,
+): SetLinePriceResult {
+  const anchor = lines.find((line) => line.id === anchorLineId);
+  if (!anchor) {
+    return { lines, merged: false };
+  }
+  const key = cartLineMatchKey(
+    anchor.product.productId,
+    anchor.unitPrice,
+    anchor.discount,
+  );
+  const matching = lines.filter(
+    (line) =>
+      cartLineMatchKey(line.product.productId, line.unitPrice, line.discount) ===
+      key,
+  );
+  if (matching.length < 2) {
+    return { lines, merged: false };
   }
 
-  let updated: CartLine | null = line;
-  for (let i = 0; i < -delta; i += 1) {
-    if (!updated) break;
-    updated = decrementLineQuantity(updated, 1);
+  let keeperIndex = lines.length;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (matching.some((line) => line.id === lines[i]!.id)) {
+      keeperIndex = i;
+      break;
+    }
   }
-  return updated;
+  const keeper = lines[keeperIndex]!;
+  const totalQty = matching.reduce((sum, line) => sum + line.quantity, 0);
+  const removeIds = new Set(matching.map((line) => line.id));
+  removeIds.delete(keeper.id);
+
+  const next: CartLine[] = [];
+  for (const line of lines) {
+    if (removeIds.has(line.id)) {
+      continue;
+    }
+    if (line.id === keeper.id) {
+      next.push({ ...keeper, quantity: totalQty });
+    } else {
+      next.push(line);
+    }
+  }
+
+  return { lines: next, merged: true };
+}
+
+export function setLinePrice(
+  lines: CartLine[],
+  lineId: string,
+  patch: CartLineEditInput,
+): SetLinePriceResult {
+  const quantity = Math.floor(patch.quantity);
+  if (quantity < 1) {
+    return {
+      lines: lines.filter((line) => line.id !== lineId),
+      merged: false,
+    };
+  }
+
+  const next = lines.map((line) =>
+    line.id === lineId
+      ? {
+          ...line,
+          quantity,
+          unitPrice: toMoney(patch.unitPrice),
+          discount: toMoney(patch.discount),
+        }
+      : line,
+  );
+
+  return mergeLinesWithMatchingKey(next, lineId);
+}
+
+export function applyLineEdit(
+  lines: CartLine[],
+  lineId: string,
+  input: CartLineEditInput & {
+    initialUnitPrice: number;
+    initialDiscount: number;
+  },
+): SetLinePriceResult & { changed: boolean } {
+  const line = lines.find((entry) => entry.id === lineId);
+  if (!line) {
+    return { lines, merged: false, changed: false };
+  }
+
+  const priceChanged =
+    toMoney(input.unitPrice) !== toMoney(input.initialUnitPrice);
+  const discountChanged =
+    toMoney(input.discount) !== toMoney(input.initialDiscount);
+  const qtyChanged = Math.floor(input.quantity) !== line.quantity;
+
+  if (!priceChanged && !discountChanged && !qtyChanged) {
+    return { lines, merged: false, changed: false };
+  }
+
+  const result = setLinePrice(lines, lineId, {
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    discount: input.discount,
+  });
+  return { ...result, changed: true };
+}
+
+export function removeLine(lines: CartLine[], lineId: string): CartLine[] {
+  return lines.filter((line) => line.id !== lineId);
 }
 
 export function toCheckoutItems(lines: CartLine[]): CartCheckoutItem[] {
-  const items: CartCheckoutItem[] = [];
-  for (const line of lines) {
-    for (const segment of line.segments) {
-      const quantity = Math.floor(segment.quantity);
-      if (quantity < 1) continue;
-      items.push({
-        productId: line.product.productId,
-        quantity,
-        unitPrice: toMoney(segment.unitPrice),
-        discount: toMoney(segment.discount),
-      });
-    }
-  }
-  return items;
+  return lines.map((line) => ({
+    productId: line.product.productId,
+    quantity: line.quantity,
+    unitPrice: toMoney(line.unitPrice),
+    discount: toMoney(line.discount),
+  }));
 }
 
 function isPosProduct(value: unknown): value is PosProduct {
@@ -380,7 +421,13 @@ function isPosProduct(value: unknown): value is PosProduct {
   );
 }
 
-function normalizeSegment(raw: unknown): CartPriceSegment | null {
+type LegacySegment = {
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+};
+
+function normalizeLegacySegment(raw: unknown): LegacySegment | null {
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
   const quantity = Math.floor(Number(record.quantity));
@@ -396,7 +443,7 @@ function normalizeSegment(raw: unknown): CartPriceSegment | null {
   };
 }
 
-function migrateCartLineFromLegacyFields(
+function migrateLegacySingleLine(
   record: Record<string, unknown>,
   product: PosProduct,
 ): CartLine | null {
@@ -405,47 +452,157 @@ function migrateCartLineFromLegacyFields(
 
   const hasUnitOverride = record.unitPrice != null && record.unitPrice !== "";
   const hasDiscountOverride = record.discount != null && record.discount !== "";
-  const unitPrice = hasUnitOverride
-    ? toMoney(Number(record.unitPrice))
-    : getCatalogUnitPrice(product);
-  const discount = hasDiscountOverride
-    ? toMoney(Number(record.discount))
-    : getCatalogDiscount(product);
+  let unitPrice = getCatalogUnitPrice(product);
+  let discount = getCatalogDiscount(product);
+  if (hasUnitOverride) {
+    const parsed = Number(record.unitPrice);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return null;
+    }
+    unitPrice = toMoney(parsed);
+  }
+  if (hasDiscountOverride) {
+    const parsed = Number(record.discount);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return null;
+    }
+    discount = toMoney(parsed);
+  }
 
   return {
+    id: typeof record.id === "string" ? record.id : createCartLineId(),
     product,
-    segments: mergeAdjacentSegments([
-      {
-        quantity: legacyQty,
-        unitPrice: Number.isFinite(unitPrice) ? unitPrice : getCatalogUnitPrice(product),
-        discount: Number.isFinite(discount) ? discount : getCatalogDiscount(product),
-      },
-    ]),
+    quantity: legacyQty,
+    unitPrice,
+    discount,
   };
 }
 
-export function migrateCartLine(raw: unknown): CartLine | null {
-  if (!raw || typeof raw !== "object") return null;
+export function mergeCartLinesByMatchKey(lines: CartLine[]): CartLine[] {
+  const byKey = new Map<string, CartLine>();
+  const order: string[] = [];
+  for (const line of lines) {
+    const key = cartLineMatchKey(
+      line.product.productId,
+      line.unitPrice,
+      line.discount,
+    );
+    const existing = byKey.get(key);
+    if (existing) {
+      byKey.set(key, {
+        ...existing,
+        quantity: existing.quantity + line.quantity,
+      });
+    } else {
+      byKey.set(key, line);
+      order.push(key);
+    }
+  }
+  return order.map((key) => byKey.get(key)!);
+}
+
+/** One persisted record may expand to multiple lines (legacy segments). */
+export function migrateCartLine(raw: unknown): CartLine[] {
+  if (!raw || typeof raw !== "object") return [];
   const record = raw as Record<string, unknown>;
-  if (!isPosProduct(record.product)) return null;
+  if (!isPosProduct(record.product)) return [];
   const product = record.product;
 
   if (Array.isArray(record.segments)) {
-    const segments = record.segments
-      .map(normalizeSegment)
-      .filter((segment): segment is CartPriceSegment => segment !== null);
-    const merged = mergeAdjacentSegments(segments);
-    if (merged.length > 0) {
-      return { product, segments: merged };
+    const expanded: CartLine[] = [];
+    for (const segmentRaw of record.segments) {
+      const segment = normalizeLegacySegment(segmentRaw);
+      if (!segment) continue;
+      expanded.push(
+        createCartLine(
+          product,
+          segment.quantity,
+          segment.unitPrice,
+          segment.discount,
+        ),
+      );
+    }
+    if (expanded.length > 0) {
+      return expanded;
     }
   }
 
-  return migrateCartLineFromLegacyFields(record, product);
+  const single = migrateLegacySingleLine(record, product);
+  return single ? [single] : [];
 }
 
 export function normalizeCartLines(raw: unknown): CartLine[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map(migrateCartLine)
-    .filter((line): line is CartLine => line !== null);
+  return mergeCartLinesByMatchKey(
+    raw.flatMap((entry) => migrateCartLine(entry)),
+  );
+}
+
+export type ProductStockOverage = {
+  productId: string;
+  cartQty: number;
+  stockQty: number;
+  projectedStock: number;
+};
+
+export function getProductStockOverages(lines: CartLine[]): ProductStockOverage[] {
+  const totals = new Map<string, { cartQty: number; stockQty: number }>();
+  for (const line of lines) {
+    const productId = line.product.productId;
+    const prev = totals.get(productId);
+    totals.set(productId, {
+      cartQty: (prev?.cartQty ?? 0) + line.quantity,
+      stockQty: line.product.stockQty,
+    });
+  }
+  const overages: ProductStockOverage[] = [];
+  for (const [productId, { cartQty, stockQty }] of totals) {
+    if (cartQty > stockQty) {
+      overages.push({
+        productId,
+        cartQty,
+        stockQty,
+        projectedStock: stockQty - cartQty,
+      });
+    }
+  }
+  return overages;
+}
+
+export function cartLineShowsStockWarning(
+  line: CartLine,
+  lines: CartLine[],
+): boolean {
+  return getProductStockOverages(lines).some(
+    (entry) => entry.productId === line.product.productId,
+  );
+}
+
+export function getCartLineStockWarning(
+  line: CartLine,
+  lines: CartLine[],
+): ProductStockOverage | null {
+  return (
+    getProductStockOverages(lines).find(
+      (entry) => entry.productId === line.product.productId,
+    ) ?? null
+  );
+}
+
+export type LineEditInput = CartLineEditInput & {
+  initialUnitPrice: number;
+  initialDiscount: number;
+};
+
+/** Product ids that newly exceed stock after a cart update (for one-time info toasts). */
+export function findNewlyOverStockProductIds(
+  previousLines: CartLine[],
+  nextLines: CartLine[],
+): string[] {
+  const prevIds = new Set(
+    getProductStockOverages(previousLines).map((entry) => entry.productId),
+  );
+  return getProductStockOverages(nextLines)
+    .map((entry) => entry.productId)
+    .filter((productId) => !prevIds.has(productId));
 }

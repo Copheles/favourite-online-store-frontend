@@ -1,4 +1,5 @@
 import type { OrderReceipt } from "@/types/api";
+import { InvoiceOrderNote } from "@/components/invoice/InvoiceOrderNote";
 import { resolveInvoicePolicyNote } from "@/lib/invoice/invoicePolicyNote";
 
 type InvoiceClosingSectionsProps = {
@@ -21,6 +22,7 @@ export function InvoiceClosingSections({ receipt }: InvoiceClosingSectionsProps)
 
   return (
     <>
+      <InvoiceOrderNote notes={receipt.notes} />
       {policyNote ? (
         <p className="invoice-footer-note">{policyNote}</p>
       ) : null}

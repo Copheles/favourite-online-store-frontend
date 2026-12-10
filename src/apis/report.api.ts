@@ -31,6 +31,8 @@ export async function getInventoryBalance(
   return data;
 }
 
+export type SalesReportGroupBy = "product" | "product_price";
+
 export interface SalesReportParams {
   branchId?: string;
   fromDate?: string;
@@ -39,6 +41,7 @@ export interface SalesReportParams {
   subCategoryId?: string;
   productId?: string;
   paymentType?: PaymentType;
+  groupBy?: SalesReportGroupBy;
   page?: number;
   limit?: number;
 }

@@ -65,5 +65,6 @@ export const RECEIPT_PREVIEW_SAMPLE: OrderReceipt = {
       createdAt: new Date().toISOString(),
     },
   ],
-  notes: null,
+  notes:
+    "ယာဉ်ရောက်ချိန် တိုက်ရိုက်ဖုန်း ဆက်သွယ်ပါ။\nအော်ဒါ မှတ်ချက် နမူနာ။",
 };
