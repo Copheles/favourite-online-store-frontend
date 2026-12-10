@@ -5,6 +5,7 @@ import type { OrderReceipt } from "@/types/api";
 import {
   assertInvoiceTotalsConsistency,
   computeInvoiceDisplayTotals,
+  countVisibleInvoiceSummaryRows,
   expectedInvoiceNetTotal,
   isInvoiceTotalsConsistent,
 } from "@/lib/invoice/invoiceTotals";
@@ -75,5 +76,21 @@ describe("invoiceTotals", () => {
   it("flags inconsistent totals", () => {
     const totals = computeInvoiceDisplayTotals(receipt({ netTotal: 1 }));
     assert.equal(isInvoiceTotalsConsistent(totals), false);
+  });
+
+  it("counts visible summary rows (discount and balance only when > 0)", () => {
+    const base = computeInvoiceDisplayTotals(receipt());
+    assert.equal(countVisibleInvoiceSummaryRows(base), 4);
+
+    const withBalance = computeInvoiceDisplayTotals(
+      receipt({ orderDiscount: 0, deliveryFee: 0, taxAmount: 0 }),
+    );
+    withBalance.balanceDue = 100;
+    assert.equal(countVisibleInvoiceSummaryRows(withBalance), 4);
+
+    const minimal = computeInvoiceDisplayTotals(
+      receipt({ orderDiscount: 0, deliveryFee: 0, taxAmount: 0 }),
+    );
+    assert.equal(countVisibleInvoiceSummaryRows(minimal), 3);
   });
 });

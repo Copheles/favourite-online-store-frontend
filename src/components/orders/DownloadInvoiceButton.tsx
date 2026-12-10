@@ -1,12 +1,8 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileDown } from "lucide-react";
-import axios from "axios";
 import { Button } from "@/components/ui/button";
 import type { ComponentProps } from "react";
-import { getOrderReceipt } from "@/apis/order.api";
-import { useBranch } from "@/hooks/useBranch";
-import { downloadOrderInvoicePdf } from "@/lib/invoice/downloadOrderInvoicePdf";
+import { useDownloadInvoice } from "@/hooks/useDownloadInvoice";
 
 type DownloadInvoiceButtonProps = Omit<
   ComponentProps<typeof Button>,
@@ -28,37 +24,19 @@ export function DownloadInvoiceButton({
   ...props
 }: DownloadInvoiceButtonProps) {
   const { t } = useTranslation();
-  const { currentBranchId } = useBranch();
-  const [downloading, setDownloading] = useState(false);
-
-  async function handleDownload() {
-    if (!currentBranchId || downloading) return;
-    setDownloading(true);
-    try {
-      const receipt = await getOrderReceipt(orderId, currentBranchId);
-      await downloadOrderInvoicePdf(receipt, {
-        onFontLoadWarning,
-        fontWarningMessage: t("pos.orders.invoiceFontWarning"),
-      });
-      onSuccess?.();
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        onError(t("pos.orders.invoiceFetchFailed"));
-      } else {
-        onError(t("pos.orders.invoicePdfFailed"));
-      }
-    } finally {
-      setDownloading(false);
-    }
-  }
+  const { download, downloading, canDownload } = useDownloadInvoice({
+    onError,
+    onSuccess,
+    onFontLoadWarning,
+  });
 
   return (
     <Button
       type="button"
       variant="outline"
       {...props}
-      disabled={disabled || downloading || !currentBranchId}
-      onClick={() => void handleDownload()}
+      disabled={disabled || downloading || !canDownload}
+      onClick={() => void download(orderId)}
       title={t("pos.orders.downloadInvoice")}
     >
       <FileDown className="size-4 shrink-0" aria-hidden />

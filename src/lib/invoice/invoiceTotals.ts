@@ -11,6 +11,20 @@ export type InvoiceDisplayTotals = {
   balanceDue: number;
 };
 
+/** Visible summary rows in the items table (last page). */
+export function countVisibleInvoiceSummaryRows(
+  totals: InvoiceDisplayTotals,
+): number {
+  let count = 3;
+  if (totals.orderDiscount > 0) {
+    count += 1;
+  }
+  if (totals.balanceDue > 0) {
+    count += 1;
+  }
+  return count;
+}
+
 export function computeInvoiceDisplayTotals(
   receipt: OrderReceipt,
 ): InvoiceDisplayTotals {

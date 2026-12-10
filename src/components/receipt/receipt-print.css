@@ -160,8 +160,8 @@
 .receipt-items .col-name {
   width: var(--receipt-col-name);
   text-align: left;
-  word-break: normal;
-  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-wrap: break-word;
   line-break: auto;
   hyphens: none;
 }
@@ -259,55 +259,8 @@
   }
 }
 
-@media print {
-  html,
-  body {
-    width: var(--receipt-paper-width, 58mm) !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #fff !important;
-  }
+/* Printing uses an isolated iframe (see printReceiptInIframe.ts). */
 
-  body * {
-    visibility: hidden !important;
-  }
-
-  #receipt-print,
-  #receipt-print * {
-    visibility: visible !important;
-    color: #000 !important;
-    opacity: 1 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  #receipt-print {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: var(--receipt-paper-width, 58mm);
-    max-width: var(--receipt-paper-width, 58mm);
-    margin: 0;
-    padding: 0;
-    border: none !important;
-    border-radius: 0 !important;
-    background: #fff !important;
-    box-shadow: none !important;
-  }
-
-  .receipt-ticket {
-    max-width: var(--receipt-paper-width, 58mm);
-    width: var(--receipt-paper-width, 58mm);
-    padding: 1mm 1.25mm 2mm;
-  }
-
-  .receipt-logo {
-    filter: none;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-
-  .receipt-divider {
-    border-top-width: 1.5px;
-  }
+.receipt-print-closing {
+  display: block;
 }

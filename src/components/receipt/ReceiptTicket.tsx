@@ -10,7 +10,6 @@ import {
   RECEIPT_LOGO_SRC,
   RECEIPT_POLICY_MY,
 } from "@/components/receipt/receiptCopy";
-import { ReceiptPrintStyle } from "@/components/receipt/ReceiptPrintStyle";
 import { useReceiptPrintSettings } from "@/hooks/useReceiptPrintSettings";
 import { buildReceiptTypographyVars } from "@/lib/receiptTypography";
 import type { ReceiptFontSize } from "@/lib/printSettingsStorage";
@@ -171,83 +170,85 @@ export function ReceiptTicket({
 
       <div className="receipt-divider" />
 
-      <table className="receipt-items receipt-totals-table">
-        <tbody>
-          {hasDiscount && (
-            <tr>
-              <td className="col-name">Subtotal :</td>
-              <td className="col-qty">{qtySum}</td>
-              <td className="col-price" />
-              <td className="col-amount">{formatMoney(subtotal)}</td>
-            </tr>
-          )}
-          {itemDiscount > 0 && (
-            <tr>
-              <td className="col-name">Item Discount :</td>
-              <td className="col-qty" />
-              <td className="col-price" />
-              <td className="col-amount">
-                {"\u2212"}
-                {formatMoney(itemDiscount)}
-              </td>
-            </tr>
-          )}
-          {orderDiscount > 0 && (
-            <tr>
-              <td className="col-name">Order Discount :</td>
-              <td className="col-qty" />
-              <td className="col-price" />
-              <td className="col-amount">
-                {"\u2212"}
-                {formatMoney(orderDiscount)}
-              </td>
-            </tr>
-          )}
-          {deliveryFee > 0 && (
-            <tr>
-              <td className="col-name">Delivery :</td>
-              <td className="col-qty" />
-              <td className="col-price" />
-              <td className="col-amount">{formatMoney(deliveryFee)}</td>
-            </tr>
-          )}
-          {!hasDiscount && (
-            <tr>
-              <td className="col-name">Total :</td>
-              <td className="col-qty">{qtySum}</td>
-              <td className="col-price" />
-              <td className="col-amount">{formatMoney(amountSum)}</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <div className="receipt-print-closing">
+        <table className="receipt-items receipt-totals-table">
+          <tbody>
+            {hasDiscount && (
+              <tr>
+                <td className="col-name">Subtotal :</td>
+                <td className="col-qty">{qtySum}</td>
+                <td className="col-price" />
+                <td className="col-amount">{formatMoney(subtotal)}</td>
+              </tr>
+            )}
+            {itemDiscount > 0 && (
+              <tr>
+                <td className="col-name">Item Discount :</td>
+                <td className="col-qty" />
+                <td className="col-price" />
+                <td className="col-amount">
+                  {"\u2212"}
+                  {formatMoney(itemDiscount)}
+                </td>
+              </tr>
+            )}
+            {orderDiscount > 0 && (
+              <tr>
+                <td className="col-name">Order Discount :</td>
+                <td className="col-qty" />
+                <td className="col-price" />
+                <td className="col-amount">
+                  {"\u2212"}
+                  {formatMoney(orderDiscount)}
+                </td>
+              </tr>
+            )}
+            {deliveryFee > 0 && (
+              <tr>
+                <td className="col-name">Delivery :</td>
+                <td className="col-qty" />
+                <td className="col-price" />
+                <td className="col-amount">{formatMoney(deliveryFee)}</td>
+              </tr>
+            )}
+            {!hasDiscount && (
+              <tr>
+                <td className="col-name">Total :</td>
+                <td className="col-qty">{qtySum}</td>
+                <td className="col-price" />
+                <td className="col-amount">{formatMoney(amountSum)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
 
-      <div className="receipt-divider" />
+        <div className="receipt-divider" />
 
-      <div className="receipt-pay-block">
-        <div className="receipt-total-row strong">
-          <span>Net Total :</span>
-          <span>{formatMoney(totals.netTotal)}</span>
+        <div className="receipt-pay-block">
+          <div className="receipt-total-row strong">
+            <span>Net Total :</span>
+            <span>{formatMoney(totals.netTotal)}</span>
+          </div>
+          {payment && (
+            <>
+              <div className="receipt-total-row">
+                <span>Pay Amount :</span>
+                <span>{formatMoney(payment.paidAmount)}</span>
+              </div>
+              <div className="receipt-total-row">
+                <span>Change :</span>
+                <span>{formatMoney(payment.changeAmount)}</span>
+              </div>
+            </>
+          )}
         </div>
-        {payment && (
-          <>
-            <div className="receipt-total-row">
-              <span>Pay Amount :</span>
-              <span>{formatMoney(payment.paidAmount)}</span>
-            </div>
-            <div className="receipt-total-row">
-              <span>Change :</span>
-              <span>{formatMoney(payment.changeAmount)}</span>
-            </div>
-          </>
-        )}
+
+        <div className="receipt-divider" />
+
+        <p className="receipt-policy">{RECEIPT_POLICY_MY}</p>
+
+        <p className="receipt-footer-line">{RECEIPT_FOOTER_LINE}</p>
       </div>
-
-      <div className="receipt-divider" />
-
-      <p className="receipt-policy">{RECEIPT_POLICY_MY}</p>
-
-      <p className="receipt-footer-line">{RECEIPT_FOOTER_LINE}</p>
     </div>
   );
 
@@ -258,8 +259,9 @@ export function ReceiptTicket({
       id="receipt-print"
       className={cn("receipt-print-root", isA4 && "receipt-print-root--a4")}
       style={receiptStyle}
+      data-receipt-paper-width-mm={paperWidthMm}
+      data-receipt-is-a4={isA4 ? "true" : "false"}
     >
-      <ReceiptPrintStyle paperWidthMm={paperWidthMm} isA4={isA4} />
       {body}
     </div>
   );

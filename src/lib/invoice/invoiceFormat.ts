@@ -48,4 +48,11 @@ export function formatInvoiceMoney(value: number): string {
   );
 }
 
+export function formatInvoiceDiscount(value: number): string {
+  if (value <= 0) {
+    return formatInvoiceMoney(0);
+  }
+  return `-${formatInvoiceMoney(value)}`;
+}
+
 export const INVOICE_FORMAT_TIMEZONE = INVOICE_TIME_ZONE;

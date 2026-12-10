@@ -5,6 +5,8 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Printer } from "lucide-react";
 import { DownloadInvoiceButton } from "@/components/orders/DownloadInvoiceButton";
+import { CancelOrderDialog } from "@/components/orders/CancelOrderDialog";
+import { OrderRowActions } from "@/components/orders/OrderRowActions";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -133,6 +135,7 @@ export function OrdersPage() {
   const [showReceipt, setShowReceipt] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<OrderDetail | null>(null);
   const [exchangeOrderId, setExchangeOrderId] = useState<string | null>(null);
+  const [detailCancelOpen, setDetailCancelOpen] = useState(false);
   const prevModeRef = useRef(mode);
 
   const appliedSearch = readUrlString(searchParams, "q");
@@ -206,87 +209,46 @@ export function OrdersPage() {
     );
   }
 
-  function handleCancel(id: string) {
-    if (!window.confirm(t("pos.orders.cancelConfirm"))) return;
+  function cancelOrder(id: string) {
     updateStatus.mutate(
       { id, status: "CANCELLED" },
       { onSuccess: () => showToast("success", t("pos.orders.cancelledToast")) },
     );
   }
 
-  function renderRowActions(row: OrderListItem) {
+  function renderRowActions(row: OrderListItem, className?: string) {
+    const isProcessing = row.status === "PROCESSING";
+    const isEditableCompleted = row.status === "COMPLETED" && isHistory;
+    const receiptLoading =
+      showReceipt && selectedId === row.id && receiptQuery.isFetching;
+
     return (
-      <>
-        {hasStoreOperatorAccess && row.status === "PROCESSING" && (
-          <>
-            <Button
-              size="sm"
-              variant="default"
-              disabled={updateStatus.isPending}
-              onClick={() => handleComplete(row.id)}
-            >
-              {t("pos.orders.complete")}
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={updateStatus.isPending}
-              onClick={() => handleCancel(row.id)}
-            >
-              {t("pos.orders.cancel")}
-            </Button>
-          </>
-        )}
-        {hasStoreOperatorAccess && row.status === "COMPLETED" && isHistory && (
-          <>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={exchangeMutation.isPending}
-              onClick={() => setExchangeOrderId(row.id)}
-            >
-              {t("pos.orders.exchange.button")}
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={updateStatus.isPending}
-              onClick={() => handleCancel(row.id)}
-            >
-              {t("pos.orders.cancel")}
-            </Button>
-          </>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            setSelectedId(row.id);
-            setShowReceipt(false);
-          }}
-        >
-          {t("pos.orders.view")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setSelectedId(row.id);
-            setShowReceipt(true);
-          }}
-        >
-          {t("pos.orders.receipt")}
-        </Button>
-        <DownloadInvoiceButton
-          orderId={row.id}
-          size="sm"
-          variant="ghost"
-          onError={onInvoiceError}
-          onFontLoadWarning={onInvoiceFontWarning}
-        >
-          <span className="sr-only">{t("pos.orders.downloadInvoice")}</span>
-        </DownloadInvoiceButton>
-      </>
+      <OrderRowActions
+        className={className}
+        orderId={row.id}
+        orderNumber={row.orderNumber}
+        canComplete={hasStoreOperatorAccess && isProcessing}
+        canEdit={hasStoreOperatorAccess && isEditableCompleted}
+        canCancel={
+          hasStoreOperatorAccess && (isProcessing || isEditableCompleted)
+        }
+        statusBusy={updateStatus.isPending}
+        editBusy={exchangeMutation.isPending}
+        receiptLoading={receiptLoading}
+        onView={() => {
+          setSelectedId(row.id);
+          setShowReceipt(false);
+        }}
+        onPrintReceipt={() => {
+          setSelectedId(row.id);
+          setShowReceipt(true);
+        }}
+        onComplete={() => handleComplete(row.id)}
+        onEdit={() => setExchangeOrderId(row.id)}
+        onCancel={() => cancelOrder(row.id)}
+        onInvoiceError={onInvoiceError}
+        onInvoiceFontWarning={onInvoiceFontWarning}
+      />
     );
   }
 
@@ -475,7 +437,7 @@ export function OrdersPage() {
                     value: row.notes?.trim() ? row.notes : null,
                   },
                 ]}
-                actions={renderRowActions(row)}
+                actions={renderRowActions(row, "w-full")}
               />
             ))}
           </PosRecordCardList>
@@ -495,7 +457,9 @@ export function OrdersPage() {
                   <PosTableHeaderCell>{t("pos.orders.status")}</PosTableHeaderCell>
                   <PosTableHeaderCell>{t("pos.sale.orderNotes")}</PosTableHeaderCell>
                   <PosTableHeaderCell>{t("pos.orders.date")}</PosTableHeaderCell>
-                  <PosTableHeaderCell />
+                  <PosTableHeaderCell className="w-px whitespace-nowrap text-right">
+                    {t("pos.common.actions")}
+                  </PosTableHeaderCell>
                 </tr>
               </PosTableHead>
               <PosTableBody>
@@ -539,10 +503,8 @@ export function OrdersPage() {
                       )}
                     </PosTableCell>
                     <PosTableCell>{formatDate(row.orderDate ?? row.createdAt)}</PosTableCell>
-                    <PosTableCell>
-                      <div className="flex flex-wrap gap-2">
-                        {renderRowActions(row)}
-                      </div>
+                    <PosTableCell className="w-px whitespace-nowrap py-2 align-middle">
+                      {renderRowActions(row)}
                     </PosTableCell>
                   </PosTableRow>
                 ))}
@@ -593,7 +555,7 @@ export function OrdersPage() {
                 type="button"
                 variant="destructive"
                 disabled={updateStatus.isPending}
-                onClick={() => handleCancel(detailQuery.data.id)}
+                onClick={() => setDetailCancelOpen(true)}
               >
                 {t("pos.orders.cancel")}
               </Button>
@@ -614,6 +576,16 @@ export function OrdersPage() {
               </div>
             )}
         </PosModal>
+      )}
+
+      {selectedId && !showReceipt && detailQuery.data && (
+        <CancelOrderDialog
+          open={detailCancelOpen}
+          onOpenChange={setDetailCancelOpen}
+          orderNumber={detailQuery.data.orderNumber}
+          busy={updateStatus.isPending}
+          onConfirm={() => cancelOrder(detailQuery.data.id)}
+        />
       )}
 
       {selectedId && showReceipt && (

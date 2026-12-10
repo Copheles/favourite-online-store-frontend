@@ -2,18 +2,32 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 
 import { InvoiceDocument } from "@/components/invoice/InvoiceDocument";
-import { InvoiceLayoutMeasurer } from "@/components/invoice/InvoiceLayoutMeasurer";
+import {
+  InvoiceLayoutMeasurer,
+  type InvoiceLayoutMeasurements,
+} from "@/components/invoice/InvoiceLayoutMeasurer";
 import type { OrderReceipt } from "@/types/api";
-import { collectInvoiceLayoutMeasurements } from "@/lib/invoice/collectInvoiceLayoutMeasurements";
-import { packInvoiceRowsIntoPages } from "@/lib/invoice/packInvoicePages";
+import {
+  collectInvoiceLayoutMeasurements,
+  measureRenderedInvoiceOverflow,
+} from "@/lib/invoice/collectInvoiceLayoutMeasurements";
+import {
+  packInvoiceRowsIntoPages,
+  type InvoicePackMetrics,
+} from "@/lib/invoice/packInvoicePages";
 import { waitForInvoiceFonts } from "@/lib/invoice/waitForInvoiceFonts";
 
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
+/** Repack attempts when the rendered pages still cross into the footer zone. */
+const MAX_REPACK_ATTEMPTS = 3;
+const REPACK_EXTRA_BUFFER_PX = 4;
 
 export type DownloadOrderInvoicePdfOptions = {
   onFontLoadWarning?: (message: string) => void;
   fontWarningMessage?: string;
+  /** Localised "Invoice <no> (continued)" title for pages 2..N. */
+  continuedLabel?: string;
 };
 
 function createOffscreenHost(): HTMLDivElement {
@@ -22,10 +36,31 @@ function createOffscreenHost(): HTMLDivElement {
   host.style.position = "fixed";
   host.style.left = "-10000px";
   host.style.top = "0";
-  host.style.width = "794px";
+  host.style.width = "210mm";
   host.style.pointerEvents = "none";
   document.body.appendChild(host);
   return host;
+}
+
+function fitCanvasOnA4Page(canvas: HTMLCanvasElement): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const pageAspect = A4_WIDTH_MM / A4_HEIGHT_MM;
+  const imageAspect = canvas.width / canvas.height;
+  if (Math.abs(imageAspect - pageAspect) < 0.002) {
+    return { x: 0, y: 0, width: A4_WIDTH_MM, height: A4_HEIGHT_MM };
+  }
+  if (imageAspect > pageAspect) {
+    const width = A4_WIDTH_MM;
+    const height = width / imageAspect;
+    return { x: 0, y: (A4_HEIGHT_MM - height) / 2, width, height };
+  }
+  const height = A4_HEIGHT_MM;
+  const width = height * imageAspect;
+  return { x: (A4_WIDTH_MM - width) / 2, y: 0, width, height };
 }
 
 async function reportFontLoadStatus(
@@ -45,6 +80,30 @@ async function reportFontLoadStatus(
   }
 }
 
+async function measureInvoiceLayout(
+  receipt: OrderReceipt,
+  continuedLabel: string,
+  waitForFonts: () => Promise<void>,
+): Promise<InvoiceLayoutMeasurements> {
+  const measureHost = createOffscreenHost();
+  const measureRoot = createRoot(measureHost);
+  try {
+    flushSync(() => {
+      measureRoot.render(
+        <InvoiceLayoutMeasurer
+          receipt={receipt}
+          continuedLabel={continuedLabel}
+        />,
+      );
+    });
+    await waitForFonts();
+    return collectInvoiceLayoutMeasurements(measureHost);
+  } finally {
+    measureRoot.unmount();
+    measureHost.remove();
+  }
+}
+
 export async function downloadOrderInvoicePdf(
   receipt: OrderReceipt,
   options?: DownloadOrderInvoicePdfOptions,
@@ -55,44 +114,59 @@ export async function downloadOrderInvoicePdf(
       fontWarningShown = true;
     }, () => fontWarningShown);
 
-  const measureHost = createOffscreenHost();
-  const measureRoot = createRoot(measureHost);
+  const orderNumber = receipt.orderNumber ?? receipt.orderId;
+  const continuedLabel =
+    options?.continuedLabel ?? `Invoice ${orderNumber} (continued)`;
 
-  let pages = packInvoiceRowsIntoPages([]);
-
-  try {
-    flushSync(() => {
-      measureRoot.render(<InvoiceLayoutMeasurer receipt={receipt} />);
-    });
-
-    await reportFontsOnce();
-
-    const measurements = collectInvoiceLayoutMeasurements(measureHost);
-    pages = packInvoiceRowsIntoPages(
-      measurements.rowHeights,
-      measurements.metrics,
-    );
-  } finally {
-    measureRoot.unmount();
-    measureHost.remove();
-  }
+  const measurements = await measureInvoiceLayout(
+    receipt,
+    continuedLabel,
+    reportFontsOnce,
+  );
+  const { rowHeights } = measurements;
+  let metrics: InvoicePackMetrics = measurements.metrics;
 
   const renderHost = createOffscreenHost();
   const renderRoot = createRoot(renderHost);
   const generatedAt = new Date();
 
   try {
-    flushSync(() => {
-      renderRoot.render(
-        <InvoiceDocument
-          receipt={receipt}
-          generatedAt={generatedAt}
-          pages={pages}
-        />,
-      );
-    });
+    for (let attempt = 0; attempt < MAX_REPACK_ATTEMPTS; attempt += 1) {
+      const pages = packInvoiceRowsIntoPages(rowHeights, metrics);
+      flushSync(() => {
+        renderRoot.render(
+          <InvoiceDocument
+            receipt={receipt}
+            generatedAt={generatedAt}
+            pages={pages}
+            continuedLabel={continuedLabel}
+          />,
+        );
+      });
 
-    await reportFontsOnce();
+      await reportFontsOnce();
+
+      const overflowPx = measureRenderedInvoiceOverflow(
+        renderHost,
+        metrics.footerGap,
+      );
+      if (overflowPx === 0) {
+        break;
+      }
+      if (attempt === MAX_REPACK_ATTEMPTS - 1) {
+        if (import.meta.env.DEV) {
+          console.warn(
+            `[invoice] content still overflows the footer by ${overflowPx}px after repacking`,
+          );
+        }
+        break;
+      }
+      metrics = {
+        ...metrics,
+        safetyBuffer:
+          metrics.safetyBuffer + overflowPx + REPACK_EXTRA_BUFFER_PX,
+      };
+    }
 
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
       import("html2canvas"),
@@ -112,23 +186,39 @@ export async function downloadOrderInvoicePdf(
       format: "a4",
     });
 
-    for (let index = 0; index < pageElements.length; index += 1) {
-      const pageElement = pageElements[index]!;
-      const canvas = await html2canvas(pageElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
-        logging: false,
-      });
-      const imageData = canvas.toDataURL("image/png");
-      if (index > 0) {
-        pdf.addPage();
+    renderHost.classList.add("invoice--capturing");
+    try {
+      for (let index = 0; index < pageElements.length; index += 1) {
+        const pageElement = pageElements[index]!;
+        const canvas = await html2canvas(pageElement, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          height: pageElement.offsetHeight,
+          width: pageElement.offsetWidth,
+          windowHeight: pageElement.offsetHeight,
+          windowWidth: pageElement.offsetWidth,
+        });
+        const imageData = canvas.toDataURL("image/jpeg", 0.92);
+        const placement = fitCanvasOnA4Page(canvas);
+        if (index > 0) {
+          pdf.addPage();
+        }
+        pdf.addImage(
+          imageData,
+          "JPEG",
+          placement.x,
+          placement.y,
+          placement.width,
+          placement.height,
+        );
       }
-      pdf.addImage(imageData, "PNG", 0, 0, A4_WIDTH_MM, A4_HEIGHT_MM);
-    }
 
-    const orderNumber = receipt.orderNumber ?? receipt.orderId;
-    pdf.save(`Invoice_${orderNumber}.pdf`);
+      pdf.save(`Invoice_${orderNumber}.pdf`);
+    } finally {
+      renderHost.classList.remove("invoice--capturing");
+    }
   } finally {
     renderRoot.unmount();
     renderHost.remove();

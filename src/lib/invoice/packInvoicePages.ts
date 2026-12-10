@@ -1,54 +1,130 @@
+import {
+  INVOICE_A4_HEIGHT_PX,
+  INVOICE_PAGE_FOOTER_OFFSET_MM,
+  INVOICE_PAGE_PADDING_BOTTOM_MM,
+  INVOICE_PAGE_PADDING_TOP_MM,
+  mmToCssPx,
+} from "@/lib/invoice/invoicePageLayout";
+
+export const INVOICE_PAGE_HEIGHT_PX = INVOICE_A4_HEIGHT_PX;
+/** Matches `.invoice-page` padding in invoice-document.css. */
+export const INVOICE_PAGE_PADDING_TOP_PX = mmToCssPx(
+  INVOICE_PAGE_PADDING_TOP_MM,
+);
+export const INVOICE_PAGE_PADDING_BOTTOM_PX = mmToCssPx(
+  INVOICE_PAGE_PADDING_BOTTOM_MM,
+);
+/** Footer text band above `bottom: 12mm`. */
+export const INVOICE_PAGE_FOOTER_HEIGHT_PX = 14;
+export const INVOICE_PAGE_FOOTER_OFFSET_PX = mmToCssPx(
+  INVOICE_PAGE_FOOTER_OFFSET_MM,
+);
+/** Minimum clear space between the last body line and `.invoice-page-footer`. */
+export const INVOICE_PAGE_FOOTER_GAP_PX = 12;
+/** Absorbs sub-pixel rounding and collapsed table borders. */
+export const INVOICE_PAGE_SAFETY_BUFFER_PX = 12;
+/** Gap from meta block to table (meta `margin-bottom`). */
+export const INVOICE_TABLE_MARGIN_TOP_PX = 0;
+
+export type InvoicePageType = "first" | "continuation";
+
 export type InvoicePackMetrics = {
   pageHeight: number;
+  pagePaddingTop: number;
+  pagePaddingBottom: number;
   pageFooterHeight: number;
-  firstPageHeaderHeight: number;
-  compactHeaderHeight: number;
+  footerGap: number;
+  safetyBuffer: number;
+  /** Full header block (page 1 only). */
+  pageHeaderHeight: number;
+  /** Compact "shop name + Invoice N (continued)" header (pages 2..N). */
+  continuationHeaderHeight: number;
+  tableMarginTop: number;
   tableHeaderHeight: number;
-  /** Summary rows + footer note + signatures (below the table). */
+  /** Summary rows + footer note + signatures (below item rows, last page). */
   closingBlockHeight: number;
 };
 
 export type PackedInvoicePage = {
   rowIndexes: number[];
-  pageType: "first" | "continuation";
+  pageType: InvoicePageType;
   showSummary: boolean;
   showClosingSections: boolean;
+  /** True when content cannot fit even after repacking (e.g. closing taller than a page). */
+  overflows: boolean;
 };
 
 export const DEFAULT_INVOICE_PACK_METRICS: InvoicePackMetrics = {
-  pageHeight: 1123,
-  pageFooterHeight: 40,
-  firstPageHeaderHeight: 300,
-  compactHeaderHeight: 72,
-  tableHeaderHeight: 34,
-  closingBlockHeight: 220,
+  pageHeight: INVOICE_PAGE_HEIGHT_PX,
+  pagePaddingTop: INVOICE_PAGE_PADDING_TOP_PX,
+  pagePaddingBottom: INVOICE_PAGE_PADDING_BOTTOM_PX,
+  pageFooterHeight: INVOICE_PAGE_FOOTER_HEIGHT_PX,
+  footerGap: INVOICE_PAGE_FOOTER_GAP_PX,
+  safetyBuffer: INVOICE_PAGE_SAFETY_BUFFER_PX,
+  pageHeaderHeight: 340,
+  continuationHeaderHeight: 64,
+  tableMarginTop: INVOICE_TABLE_MARGIN_TOP_PX,
+  tableHeaderHeight: 32,
+  closingBlockHeight: 240,
 };
 
-function rowBodyCapacity(
-  pageType: "first" | "continuation",
+/** Page height available to header + table + closing, above the footer. */
+export function computeInvoiceUsableBodyHeight(
+  metrics: InvoicePackMetrics,
+): number {
+  return (
+    metrics.pageHeight -
+    metrics.pagePaddingTop -
+    metrics.pagePaddingBottom -
+    INVOICE_PAGE_FOOTER_OFFSET_PX -
+    metrics.pageFooterHeight -
+    metrics.footerGap -
+    metrics.safetyBuffer
+  );
+}
+
+/** Height available to item rows on a page. May be ≤ 0 when the closing block alone overflows. */
+export function computeInvoiceRowBodyCapacity(
+  pageType: InvoicePageType,
   includeClosing: boolean,
   metrics: InvoicePackMetrics,
 ): number {
-  const header =
+  const headerHeight =
     pageType === "first"
-      ? metrics.firstPageHeaderHeight
-      : metrics.compactHeaderHeight;
+      ? metrics.pageHeaderHeight
+      : metrics.continuationHeaderHeight;
   let capacity =
-    metrics.pageHeight -
-    metrics.pageFooterHeight -
-    header -
+    computeInvoiceUsableBodyHeight(metrics) -
+    headerHeight -
+    metrics.tableMarginTop -
     metrics.tableHeaderHeight;
   if (includeClosing) {
     capacity -= metrics.closingBlockHeight;
   }
-  return Math.max(capacity, 40);
+  return capacity;
 }
 
-function sumRowHeights(
-  rowHeights: number[],
-  indexes: number[],
-): number {
+function pageTypeAt(pageIndex: number): InvoicePageType {
+  return pageIndex === 0 ? "first" : "continuation";
+}
+
+function sumRowHeights(rowHeights: number[], indexes: number[]): number {
   return indexes.reduce((sum, index) => sum + rowHeights[index]!, 0);
+}
+
+function pageFits(
+  rowHeights: number[],
+  rows: number[],
+  pageIndex: number,
+  includeClosing: boolean,
+  metrics: InvoicePackMetrics,
+): boolean {
+  const capacity = computeInvoiceRowBodyCapacity(
+    pageTypeAt(pageIndex),
+    includeClosing,
+    metrics,
+  );
+  return sumRowHeights(rowHeights, rows) <= capacity;
 }
 
 function packRowsWithoutClosing(
@@ -59,23 +135,23 @@ function packRowsWithoutClosing(
   let index = 0;
 
   while (index < rowHeights.length) {
-    const pageType: "first" | "continuation" =
-      pages.length === 0 ? "first" : "continuation";
-    const capacity = rowBodyCapacity(pageType, false, metrics);
+    const capacity = computeInvoiceRowBodyCapacity(
+      pageTypeAt(pages.length),
+      false,
+      metrics,
+    );
     const page: number[] = [];
     let used = 0;
 
     while (index < rowHeights.length) {
       const rowHeight = rowHeights[index]!;
+      // A row taller than an empty page is placed alone; it is flagged as overflowing later.
       if (page.length > 0 && used + rowHeight > capacity) {
         break;
       }
       page.push(index);
       used += rowHeight;
       index += 1;
-      if (used >= capacity) {
-        break;
-      }
     }
 
     pages.push(page);
@@ -84,54 +160,56 @@ function packRowsWithoutClosing(
   return pages;
 }
 
+/**
+ * Makes room for the closing block (summary + note + signatures) on the last page.
+ * Every page produced here satisfies its capacity unless a single row or the closing block
+ * alone is taller than a page; `verifyPackedPages` flags those.
+ */
 function ensureClosingFitsOnLastPage(
   rowHeights: number[],
   pages: number[][],
   metrics: InvoicePackMetrics,
 ): number[][] {
   const nextPages = pages.map((page) => [...page]);
-  if (nextPages.length === 0) {
-    return [[]];
+  const lastIndex = nextPages.length - 1;
+  const lastPage = nextPages[lastIndex]!;
+
+  if (pageFits(rowHeights, lastPage, lastIndex, true, metrics)) {
+    return nextPages;
   }
 
-  let lastIndex = nextPages.length - 1;
-
-  const fits = () => {
-    const pageType: "first" | "continuation" =
-      lastIndex === 0 ? "first" : "continuation";
-    const capacity = rowBodyCapacity(pageType, true, metrics);
-    const used = sumRowHeights(rowHeights, nextPages[lastIndex]!);
-    return used <= capacity;
-  };
-
-  while (!fits()) {
-    const lastPage = nextPages[lastIndex]!;
-    if (lastPage.length > 1) {
-      const moved = lastPage.pop()!;
-      if (!nextPages[lastIndex + 1]) {
-        nextPages.push([]);
-      }
-      nextPages[lastIndex + 1]!.unshift(moved);
-      continue;
+  // Move the trailing row to a new continuation page together with the closing block.
+  // The rows left behind fit because they are a subset of a page that fit without closing.
+  if (lastPage.length >= 2) {
+    const moved = [lastPage[lastPage.length - 1]!];
+    if (pageFits(rowHeights, moved, lastIndex + 1, true, metrics)) {
+      lastPage.pop();
+      nextPages.push(moved);
+      return nextPages;
     }
-
-    if (lastPage.length === 1 && lastIndex > 0) {
-      const loneRow = lastPage[0]!;
-      lastPage.length = 0;
-      if (!nextPages[lastIndex + 1]) {
-        nextPages.push([]);
-      }
-      nextPages[lastIndex + 1]!.unshift(loneRow);
-      lastIndex += 1;
-      continue;
-    }
-
-    break;
   }
 
-  return nextPages.filter(
-    (page, index) => page.length > 0 || index === nextPages.length - 1,
-  );
+  // Not even one row fits beside the closing block: give the closing block its own page.
+  nextPages.push([]);
+  return nextPages;
+}
+
+function verifyPackedPages(
+  rowHeights: number[],
+  pages: number[][],
+  metrics: InvoicePackMetrics,
+): PackedInvoicePage[] {
+  const lastIndex = pages.length - 1;
+  return pages.map((rowIndexes, pageIndex) => {
+    const isLast = pageIndex === lastIndex;
+    return {
+      rowIndexes,
+      pageType: pageTypeAt(pageIndex),
+      showSummary: isLast,
+      showClosingSections: isLast,
+      overflows: !pageFits(rowHeights, rowIndexes, pageIndex, isLast, metrics),
+    };
+  });
 }
 
 export function packInvoiceRowsIntoPages(
@@ -139,23 +217,10 @@ export function packInvoiceRowsIntoPages(
   metrics: InvoicePackMetrics = DEFAULT_INVOICE_PACK_METRICS,
 ): PackedInvoicePage[] {
   if (rowHeights.length === 0) {
-    return [
-      {
-        rowIndexes: [],
-        pageType: "first",
-        showSummary: true,
-        showClosingSections: true,
-      },
-    ];
+    return verifyPackedPages(rowHeights, [[]], metrics);
   }
 
   const rawPages = packRowsWithoutClosing(rowHeights, metrics);
-  const adjusted = ensureClosingFitsOnLastPage(rowHeights, rawPages, metrics);
-
-  return adjusted.map((rowIndexes, pageIndex) => ({
-    rowIndexes,
-    pageType: pageIndex === 0 ? "first" : "continuation",
-    showSummary: pageIndex === adjusted.length - 1,
-    showClosingSections: pageIndex === adjusted.length - 1,
-  }));
+  const pages = ensureClosingFitsOnLastPage(rowHeights, rawPages, metrics);
+  return verifyPackedPages(rowHeights, pages, metrics);
 }

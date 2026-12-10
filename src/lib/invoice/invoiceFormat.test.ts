@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   formatInvoiceDate,
+  formatInvoiceDiscount,
   formatInvoiceMoney,
   formatInvoicePrintTimestamp,
   INVOICE_FORMAT_TIMEZONE,
@@ -35,5 +36,10 @@ describe("invoiceFormat", () => {
 
   it("formats money without decimals", () => {
     assert.equal(formatInvoiceMoney(12500.4), "12,500");
+  });
+
+  it("formats discount with a leading minus", () => {
+    assert.equal(formatInvoiceDiscount(500), "-500");
+    assert.equal(formatInvoiceDiscount(0), "0");
   });
 });
