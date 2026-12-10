@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createStockMovement,
   listStockMovements,
+  patchStockMovementBuyPrice,
   type CreateStockMovementInput,
   type ListStockMovementsParams,
+  type UpdateStockMovementBuyPriceInput,
 } from "@/apis/stockMovement.api";
 import {
   getInventoryBalance,
@@ -42,6 +44,30 @@ export function useStockMovements(params: Omit<ListStockMovementsParams, "branch
   });
 }
 
+function invalidateStockAndReports(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.stock.all });
+  queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
+  queryClient.invalidateQueries({ queryKey: queryKeys.pos.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+}
+
+export function useStockMovementBuyPriceMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateStockMovementBuyPriceInput & { movementId: string }) =>
+      patchStockMovementBuyPrice(input.movementId, {
+        buyPrice: input.buyPrice,
+        reason: input.reason,
+      }),
+    onSuccess: () => {
+      invalidateStockAndReports(queryClient);
+    },
+  });
+}
+
 export function useStockMovementMutation() {
   const queryClient = useQueryClient();
   const { currentBranchId, switchBranch } = useBranch();
@@ -53,12 +79,7 @@ export function useStockMovementMutation() {
       if (restockedBranchId && restockedBranchId !== currentBranchId) {
         switchBranch(restockedBranchId);
       }
-      const invalidate = () => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.stock.all });
-        queryClient.invalidateQueries({ queryKey: ["stock-movements"] });
-        queryClient.invalidateQueries({ queryKey: queryKeys.pos.all });
-        queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-      };
+      const invalidate = () => invalidateStockAndReports(queryClient);
       if (restockedBranchId && restockedBranchId !== currentBranchId) {
         window.setTimeout(invalidate, 0);
       } else {

@@ -17,6 +17,14 @@ describe("invoiceFormat", () => {
     assert.equal(formatInvoiceDate("2026-03-15"), "15-03-26");
   });
 
+  it("formats UTC midnight instants using Asia/Yangon calendar day", () => {
+    assert.equal(formatInvoiceDate("2026-12-10T00:00:00.000Z"), "10-12-26");
+  });
+
+  it("formats evening UTC instants that are the next Yangon day", () => {
+    assert.equal(formatInvoiceDate("2026-12-09T17:30:00.000Z"), "10-12-26");
+  });
+
   it("formats print timestamp with time then date", () => {
     const formatted = formatInvoicePrintTimestamp(
       new Date("2026-06-01T18:30:00+06:30"),

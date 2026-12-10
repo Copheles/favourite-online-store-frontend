@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Pencil, History } from "lucide-react";
 import {
   EmptyState,
   ErrorState,
@@ -19,15 +21,24 @@ import {
 import { PosFilterSelect } from "@/components/shared/pos/PosFilterSelect";
 import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useStockMovements } from "@/hooks/useStock";
+import { useAuth } from "@/hooks/useAuth";
 import { useUrlEnumParam, useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
 import { formatDate, formatMoney } from "@/lib/format";
 import { PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/queryConfig";
 import type { StockMovement, StockMovementType } from "@/apis/stockMovement.api";
 import { cn } from "@/lib/utils";
+import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
+import { StockMovementBuyPriceDialog } from "@/components/stock/StockMovementBuyPriceDialog";
+import { StockMovementPriceAuditPanel } from "@/components/stock/StockMovementPriceAuditPanel";
 
 const MOVEMENT_TYPE_FILTERS = ["ALL", "IN", "OUT", "OUT_RETURN"] as const;
 export type MovementTypeFilter = (typeof MOVEMENT_TYPE_FILTERS)[number];
+
+const MISSING_PRICE_FILTERS = ["ALL", "MISSING_BUY_PRICE"] as const;
+type MissingPriceFilter = (typeof MISSING_PRICE_FILTERS)[number];
 
 function movementQtyLabel(type: StockMovementType, quantity: number): string {
   if (type === "IN" || type === "OUT_RETURN") {
@@ -48,12 +59,19 @@ function movementTypeLabel(
   return translated === key ? type : translated;
 }
 
+function priceAuditCount(row: StockMovement): number {
+  return row._count?.priceAudits ?? row.priceAudits?.length ?? 0;
+}
+
 interface ProductMovementHistoryProps {
   productId: string;
 }
 
 export function ProductMovementHistory({ productId }: ProductMovementHistoryProps) {
   const { t } = useTranslation();
+  const { isAdmin, isSuperAdmin } = useAuth();
+  const canManageBuyPrice = isAdmin || isSuperAdmin;
+  const { toasts, showToast, dismiss } = usePosToast();
   const [page, setPage] = useUrlPage();
   const [limit, setLimit] = useUrlLimit(PAGE_SIZE.stock, PAGE_SIZE_OPTIONS.stock);
   const [typeFilter, setTypeFilter] = useUrlEnumParam<MovementTypeFilter>(
@@ -61,16 +79,37 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
     "ALL",
     MOVEMENT_TYPE_FILTERS,
   );
+  const [missingFilter, setMissingFilter] = useUrlEnumParam<MissingPriceFilter>(
+    "missingPrice",
+    "ALL",
+    MISSING_PRICE_FILTERS,
+  );
+  const [buyPriceDialog, setBuyPriceDialog] = useState<{
+    movement: StockMovement;
+    mode: "add" | "edit";
+  } | null>(null);
+  const [auditMovementId, setAuditMovementId] = useState<string | null>(null);
+
+  const missingPriceActive = missingFilter === "MISSING_BUY_PRICE";
+
+  useEffect(() => {
+    if (missingPriceActive && typeFilter !== "ALL") {
+      setTypeFilter("ALL");
+    }
+  }, [missingPriceActive, setTypeFilter, typeFilter]);
 
   const query = useStockMovements({
     productId,
-    type: typeFilter,
+    type: missingFilter === "MISSING_BUY_PRICE" ? "IN" : typeFilter,
+    missingBuyPriceOnly: missingFilter === "MISSING_BUY_PRICE",
     page,
     limit,
   });
 
   const rows = query.data?.items ?? [];
   const totalPages = query.data?.meta.totalPages ?? 1;
+  const showActionsColumn =
+    canManageBuyPrice || rows.some((row) => priceAuditCount(row) > 0);
 
   return (
     <section className="space-y-4">
@@ -78,17 +117,28 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         <h2 className="text-lg font-bold text-foreground">
           {t("pos.stock.movementHistory")}
         </h2>
-        <PosFilterSelect
-          value={typeFilter}
-          options={MOVEMENT_TYPE_FILTERS}
-          onChange={setTypeFilter}
-          ariaLabel={t("pos.stock.movementType")}
-          getLabel={(value) => t(`pos.filters.movement.${value}`)}
-          className="sm:w-52"
-        />
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <PosFilterSelect
+            value={missingFilter}
+            options={MISSING_PRICE_FILTERS}
+            onChange={setMissingFilter}
+            ariaLabel={t("pos.stock.missingBuyPriceFilter")}
+            getLabel={(value) => t(`pos.stock.missingBuyPriceOptions.${value}`)}
+            className="sm:w-52"
+          />
+          <PosFilterSelect
+            value={missingPriceActive ? "ALL" : typeFilter}
+            options={MOVEMENT_TYPE_FILTERS}
+            onChange={setTypeFilter}
+            ariaLabel={t("pos.stock.movementType")}
+            getLabel={(value) => t(`pos.filters.movement.${value}`)}
+            className="sm:w-52"
+            disabled={missingPriceActive}
+          />
+        </div>
       </div>
 
-      {query.isLoading && !query.data && <TableSkeleton rows={6} cols={6} />}
+      {query.isLoading && !query.data && <TableSkeleton rows={6} cols={7} />}
       {query.isError && <ErrorState />}
       {!query.isLoading && rows.length === 0 && (
         <EmptyState message={t("pos.stock.noProductMovements")} />
@@ -98,7 +148,15 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         <>
           <PosRecordCardList>
             {rows.map((row) => (
-              <MovementCard key={row.id} row={row} t={t} />
+              <MovementCard
+                key={row.id}
+                row={row}
+                t={t}
+                isAdmin={canManageBuyPrice}
+                onAddPrice={() => setBuyPriceDialog({ movement: row, mode: "add" })}
+                onEditPrice={() => setBuyPriceDialog({ movement: row, mode: "edit" })}
+                onShowAudit={() => setAuditMovementId(row.id)}
+              />
             ))}
           </PosRecordCardList>
 
@@ -112,11 +170,25 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
                   <PosTableHeaderCell>{t("pos.stock.buyPrice")}</PosTableHeaderCell>
                   <PosTableHeaderCell>{t("pos.members.note")}</PosTableHeaderCell>
                   <PosTableHeaderCell>{t("pos.stock.by")}</PosTableHeaderCell>
+                  {showActionsColumn ? (
+                    <PosTableHeaderCell className="w-36">
+                      {t("pos.common.actions")}
+                    </PosTableHeaderCell>
+                  ) : null}
                 </tr>
               </PosTableHead>
               <PosTableBody>
                 {rows.map((row) => (
-                  <MovementTableRow key={row.id} row={row} t={t} />
+                  <MovementTableRow
+                    key={row.id}
+                    row={row}
+                    t={t}
+                    isAdmin={canManageBuyPrice}
+                    showActionsColumn={showActionsColumn}
+                    onAddPrice={() => setBuyPriceDialog({ movement: row, mode: "add" })}
+                    onEditPrice={() => setBuyPriceDialog({ movement: row, mode: "edit" })}
+                    onShowAudit={() => setAuditMovementId(row.id)}
+                  />
                 ))}
               </PosTableBody>
             </PosTable>
@@ -133,16 +205,107 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         onPageChange={setPage}
         onPageSizeChange={setLimit}
       />
+
+      {buyPriceDialog && (
+        <StockMovementBuyPriceDialog
+          movement={buyPriceDialog.movement}
+          mode={buyPriceDialog.mode}
+          onClose={() => setBuyPriceDialog(null)}
+          onSuccess={(summary) => {
+            showToast(
+              "success",
+              t("pos.stock.buyPriceRecalcSummary", {
+                count: summary.orderItemsUpdated,
+                oldTotal: formatMoney(summary.oldTotalCost),
+                newTotal: formatMoney(summary.newTotalCost),
+              }),
+            );
+          }}
+        />
+      )}
+
+      {auditMovementId && (
+        <StockMovementPriceAuditPanel
+          movementId={auditMovementId}
+          onClose={() => setAuditMovementId(null)}
+        />
+      )}
+
+      <PosToaster toasts={toasts} onDismiss={dismiss} />
     </section>
+  );
+}
+
+function MovementActions({
+  row,
+  t,
+  isAdmin,
+  onAddPrice,
+  onEditPrice,
+  onShowAudit,
+}: {
+  row: StockMovement;
+  t: (key: string) => string;
+  isAdmin: boolean;
+  onAddPrice: () => void;
+  onEditPrice: () => void;
+  onShowAudit: () => void;
+}) {
+  const audits = priceAuditCount(row);
+  const inRow = row.type === "IN";
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {audits > 0 ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 gap-1 px-2"
+          onClick={onShowAudit}
+        >
+          <History className="size-3.5" aria-hidden />
+          <Badge variant="secondary" className="text-[10px]">
+            {t("pos.stock.buyPriceEditedBadge")}
+          </Badge>
+        </Button>
+      ) : null}
+      {isAdmin && inRow && row.buyPrice == null ? (
+        <Button type="button" size="sm" variant="outline" onClick={onAddPrice}>
+          {t("pos.stock.buyPriceAddAction")}
+        </Button>
+      ) : null}
+      {isAdmin && inRow && row.buyPrice != null ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0"
+          title={t("pos.stock.buyPriceEditAction")}
+          onClick={onEditPrice}
+        >
+          <Pencil className="size-4" aria-hidden />
+          <span className="sr-only">{t("pos.stock.buyPriceEditAction")}</span>
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
 function MovementCard({
   row,
   t,
+  isAdmin,
+  onAddPrice,
+  onEditPrice,
+  onShowAudit,
 }: {
   row: StockMovement;
   t: (key: string) => string;
+  isAdmin: boolean;
+  onAddPrice: () => void;
+  onEditPrice: () => void;
+  onShowAudit: () => void;
 }) {
   return (
     <PosRecordCard
@@ -163,11 +326,26 @@ function MovementCard({
       fields={[
         {
           label: t("pos.stock.buyPrice"),
-          value: row.buyPrice == null ? null : formatMoney(row.buyPrice),
+          value:
+            row.buyPrice == null
+              ? t("pos.stock.buyPriceMissing")
+              : formatMoney(row.buyPrice),
         },
         { label: t("pos.stock.by"), value: row.createdBy?.username ?? null },
         { label: t("pos.members.note"), value: row.note || null },
       ]}
+      actions={
+        isAdmin || priceAuditCount(row) > 0 ? (
+          <MovementActions
+            row={row}
+            t={t}
+            isAdmin={isAdmin}
+            onAddPrice={onAddPrice}
+            onEditPrice={onEditPrice}
+            onShowAudit={onShowAudit}
+          />
+        ) : undefined
+      }
     />
   );
 }
@@ -175,9 +353,19 @@ function MovementCard({
 function MovementTableRow({
   row,
   t,
+  isAdmin,
+  showActionsColumn,
+  onAddPrice,
+  onEditPrice,
+  onShowAudit,
 }: {
   row: StockMovement;
   t: (key: string) => string;
+  isAdmin: boolean;
+  showActionsColumn: boolean;
+  onAddPrice: () => void;
+  onEditPrice: () => void;
+  onShowAudit: () => void;
 }) {
   return (
     <PosTableRow>
@@ -194,12 +382,28 @@ function MovementTableRow({
         {movementQtyLabel(row.type, row.quantity)}
       </PosTableCell>
       <PosTableCell>
-        {row.buyPrice == null ? "-" : formatMoney(row.buyPrice)}
+        {row.buyPrice == null ? (
+          <span className="text-muted-foreground">{t("pos.stock.buyPriceMissing")}</span>
+        ) : (
+          formatMoney(row.buyPrice)
+        )}
       </PosTableCell>
       <PosTableCell className="max-w-[16rem] truncate">
         {row.note || "-"}
       </PosTableCell>
       <PosTableCell>{row.createdBy?.username ?? "-"}</PosTableCell>
+      {showActionsColumn ? (
+        <PosTableCell>
+          <MovementActions
+            row={row}
+            t={t}
+            isAdmin={isAdmin}
+            onAddPrice={onAddPrice}
+            onEditPrice={onEditPrice}
+            onShowAudit={onShowAudit}
+          />
+        </PosTableCell>
+      ) : null}
     </PosTableRow>
   );
 }

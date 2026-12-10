@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { Package, Receipt, TrendingUp, Wallet } from "lucide-react";
+import { Coins, Package, TrendingUp, Wallet } from "lucide-react";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -137,19 +137,19 @@ export function SaleReportPage() {
             value={summary.soldQty}
           />
           <StatCard
-            icon={Receipt}
-            label={t("pos.reports.gross")}
-            value={formatMoney(summary.grossAmount)}
+            icon={Wallet}
+            label={t("pos.reports.salesTotal")}
+            value={formatMoney(summary.salesTotal)}
           />
           <StatCard
-            icon={Wallet}
-            label={t("pos.reports.net")}
-            value={formatMoney(summary.netAmount)}
+            icon={Coins}
+            label={t("pos.reports.costTotal")}
+            value={formatMoney(summary.costTotal)}
           />
           <StatCard
             icon={TrendingUp}
-            label={t("pos.reports.profit")}
-            value={formatMoney(summary.estimatedProfit)}
+            label={t("pos.reports.profitTotal")}
+            value={formatMoney(summary.profitTotal)}
             accent
           />
         </div>
@@ -182,8 +182,8 @@ export function SaleReportPage() {
                     value: formatMoney(row.netAmount),
                   },
                   {
-                    label: t("pos.reports.unitCost"),
-                    value: formatMoney(row.averageBuyPrice),
+                    label: t("pos.reports.totalCost"),
+                    value: formatMoney(row.totalCost),
                   },
                   {
                     label: t("pos.reports.profit"),
@@ -213,7 +213,7 @@ export function SaleReportPage() {
                     {t("pos.reports.net")}
                   </PosTableHeaderCell>
                   <PosTableHeaderCell className="text-right">
-                    {t("pos.reports.unitCost")}
+                    {t("pos.reports.totalCost")}
                   </PosTableHeaderCell>
                   <PosTableHeaderCell className="text-right">
                     {t("pos.reports.profit")}
@@ -242,7 +242,7 @@ export function SaleReportPage() {
                       {formatMoney(row.netAmount)}
                     </PosTableCell>
                     <PosTableCell className="text-right tabular-nums text-muted-foreground">
-                      {formatMoney(row.averageBuyPrice)}
+                      {formatMoney(row.totalCost)}
                     </PosTableCell>
                     <PosTableCell className="text-right font-semibold tabular-nums text-primary">
                       {formatMoney(row.estimatedProfit)}

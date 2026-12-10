@@ -16,3 +16,32 @@ export const getStockMovementSchema = (t: (key: string) => string) =>
 export type StockMovementFormValues = z.infer<
   ReturnType<typeof getStockMovementSchema>
 >;
+
+export const getStockMovementBuyPriceSchema = (t: (key: string) => string) =>
+  z.object({
+    buyPrice: z
+      .union([
+        z.number({
+          error: t("pos.validation.buyPriceRequired"),
+        }),
+        z.undefined(),
+      ])
+      .refine((value): value is number => value !== undefined, {
+        message: t("pos.validation.buyPriceRequired"),
+      })
+      .pipe(
+        z
+          .number()
+          .min(0, t("pos.validation.minZero"))
+          .max(999_999_999.99, t("pos.validation.maxBuyPrice")),
+      ),
+    reason: z.string().max(255, t("pos.validation.max255")).optional().or(z.literal("")),
+  });
+
+export type StockMovementBuyPriceFormInput = z.input<
+  ReturnType<typeof getStockMovementBuyPriceSchema>
+>;
+
+export type StockMovementBuyPriceFormValues = z.output<
+  ReturnType<typeof getStockMovementBuyPriceSchema>
+>;

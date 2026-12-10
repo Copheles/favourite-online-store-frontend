@@ -8,6 +8,7 @@ export function PosFilterSelect<T extends string>({
   getLabel,
   ariaLabel,
   className,
+  disabled,
 }: {
   value: T;
   options: readonly T[];
@@ -15,11 +16,13 @@ export function PosFilterSelect<T extends string>({
   getLabel: (value: T) => string;
   ariaLabel?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <Select
       aria-label={ariaLabel}
       value={value}
+      disabled={disabled}
       onChange={(event) => onChange(event.target.value as T)}
       className={cn("h-9 w-full sm:w-52", className)}
     >

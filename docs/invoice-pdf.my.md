@@ -33,6 +33,6 @@ Settings → **Branch receipt info** တွင် အောက်ပါ အက�
 ## နည်းပညာ
 
 - ဒေတာ: `GET /api/orders/:id/receipt`
-- ရက်စွဲ/အချိန်: `Asia/Yangon`
+- ရက်စွဲ/အချိန်: `Asia/Yangon` — server က UTC သို့မဟုတ် Yangon သို့မဆို order `orderDate` ISO instant ကို Yangon နေ့ရက်အဖြစ် **DD-MM-YY** ပြပါသည် (ဥပမာ `2026-12-10T00:00:00.000Z` နှင့် `2026-12-09T17:30:00.000Z` နှစ်ခုလုံး **10-12-26**)
 - `@fontsource/noto-sans-myanmar` နှင့် `public/fonts/Pyidaungsu`
 - `html2canvas` + `jspdf` (dynamic import)

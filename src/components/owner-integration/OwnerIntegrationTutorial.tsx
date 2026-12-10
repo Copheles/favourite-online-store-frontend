@@ -41,9 +41,27 @@ const HEADER_EXAMPLE = `x-api-key: pos_owner_xxxxxxxxxxxxxxxx
 Content-Type: application/json`;
 
 const SALES_RESPONSE_SAMPLE = `{
-  "items": [ { "productName": "...", "netAmount": 0 } ],
-  "summary": { "netAmount": 0, "estimatedProfit": 0 },
-  "meta": { "total": 0, "page": 1, "limit": 20, "totalPages": 1 }
+  "items": [
+    {
+      "productName": "...",
+      "soldQty": 6,
+      "netAmount": 260000,
+      "totalCost": 174000,
+      "estimatedProfit": 86000,
+      "averageBuyPrice": 29000
+    }
+  ],
+  "summary": {
+    "soldQty": 6,
+    "salesTotal": 260000,
+    "costTotal": 174000,
+    "profitTotal": 86000,
+    "netAmount": 260000,
+    "estimatedProfit": 86000,
+    "grossAmount": 300000,
+    "discountAmount": 40000
+  },
+  "meta": { "total": 1, "page": 1, "limit": 20, "totalPages": 1 }
 }`;
 
 const INVENTORY_RESPONSE_SAMPLE = `{

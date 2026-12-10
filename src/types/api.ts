@@ -290,18 +290,25 @@ export interface SalesReportItem {
   grossAmount: number;
   discountAmount: number;
   netAmount: number;
-  averageBuyPrice: number;
+  totalCost: number;
   estimatedProfit: number;
+  /** totalCost / soldQty (0 when soldQty = 0); deprecated average display for integrations */
+  averageBuyPrice: number;
 }
 
 export interface SalesReportResponse {
   items: SalesReportItem[];
   summary: {
     soldQty: number;
-    grossAmount: number;
-    discountAmount: number;
-    netAmount: number;
-    estimatedProfit: number;
+    salesTotal: number;
+    costTotal: number;
+    profitTotal: number;
+    /** @deprecated use salesTotal */
+    netAmount?: number;
+    /** @deprecated use profitTotal */
+    estimatedProfit?: number;
+    grossAmount?: number;
+    discountAmount?: number;
   };
   meta: PaginationMeta;
 }

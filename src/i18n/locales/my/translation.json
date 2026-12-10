@@ -215,7 +215,8 @@
       "rowsPerPage": "စာမျက်နှာတစ်ခုလျှင်",
       "batchSize": "တစ်ကြိမ် load",
       "firstPage": "ပထမ စာမျက်နှာ",
-      "lastPage": "နောက်ဆုံး စာမျက်နှာ"
+      "lastPage": "နောက်ဆုံး စာမျက်နှာ",
+      "actions": "လုပ်ဆောင်ချက်"
     },
     "filters": {
       "stock": {
@@ -457,7 +458,31 @@
       "searchProduct": "အမည် သို့မဟုတ် ကုဒ်ဖြင့် ရှာပါ...",
       "noProductsFound": "ကုန်ပစ္စည်း မတွေ့ပါ။",
       "selectTopCategoryFirst": "Top အရင်ရွေး",
-      "by": "ပြုလုပ်သူ"
+      "by": "ပြုလုပ်သူ",
+      "buyPriceMissing": "စျေးမရှိ",
+      "missingBuyPriceFilter": "ဝယ်စျေး filter",
+      "missingBuyPriceOptions": {
+        "ALL": "အားလုံး",
+        "MISSING_BUY_PRICE": "IN ဝယ်စျေးမဖြည့်"
+      },
+      "buyPriceAddTitle": "ဝယ်စျေး ထည့်ပါ",
+      "buyPriceEditTitle": "ဝယ်စျေး ပြင်ပါ",
+      "buyPriceAddAction": "စျေးထည့်",
+      "buyPriceEditAction": "ဝယ်စျေး ပြင်ရန်",
+      "buyPriceReason": "အကြောင်းပြချက်",
+      "buyPriceReasonPlaceholder": "မှတ်တမ်းအတွက် ရွေးချယ်ရေးသား (မဖြစ်မနေ မဟုတ်)",
+      "buyPricePreview": "အကြမ်း — {{price}} ကျပ်",
+      "buyPriceReview": "စစ်ဆေးပါ",
+      "buyPriceConfirmTitle": "ကုန်ကျစရိတ် ပြန်တွက်မလား?",
+      "buyPriceConfirmBody": "ဤကုန်ပစ္စည်းရဲ့ အရင်ရောင်းချမှုများအတွက် ကုန်ကျစရိတ်နှင့် အမြတ်ကို ပြန်တွက်ပါမည်။",
+      "buyPriceConfirmPrice": "ဝယ်စျေးအသစ် — {{price}} ကျပ်",
+      "buyPriceConfirmSave": "သိမ်းပြီး ပြန်တွက်",
+      "buyPriceRecalcSummary": "Order လိုင်း {{count}} ခု ပြင်ပြီး။ စုစုပေါင်းကုန်ကျ {{oldTotal}} → {{newTotal}} ကျပ်",
+      "buyPriceEditedBadge": "ပြင်ထား",
+      "buyPriceAuditTitle": "ဝယ်စျေး မှတ်တမ်း",
+      "buyPriceAuditEmpty": "စျေးပြင်မှု မှတ်တမ်း မရှိသေး။",
+      "buyPriceAuditAdded": "— → {{price}} ကျပ်",
+      "buyPriceAuditChanged": "{{from}} → {{to}} ကျပ်"
     },
     "products": {
       "description": "Manage catalog items, prices, and product information.",
@@ -569,11 +594,15 @@
       "empty": "Report data မတွေ့ပါ။",
       "product": "Product",
       "category": "Category",
-      "soldQty": "Sold qty",
-      "gross": "Gross",
-      "net": "Net",
-      "unitCost": "Unit cost",
-      "profit": "Profit",
+      "soldQty": "ရောင်းသွင်းအရေအတွက်",
+      "gross": "စုစုပေါင်း (လျှော့စျေးမနုတ်မီ)",
+      "net": "အသား",
+      "totalCost": "စုစုပေါင်း ဝယ်ဈေး",
+      "salesTotal": "ရောင်းရငွေ စုစုပေါင်း (ပစ္စည်းလျှော့ပြီး)",
+      "costTotal": "ဝယ်ဈေး စုစုပေါင်း",
+      "profitTotal": "အမြတ် စုစုပေါင်း",
+      "unitCost": "တစ်ခုဝယ်ဈေး",
+      "profit": "အမြတ်",
       "salesSummary": "Sales summary",
       "orderCount": "Orders",
       "expenses": "Expenses",
@@ -829,13 +858,13 @@
           "output": {
             "step1": "Request အောင်မြင်ပါက HTTP Request node ၏ OUTPUT → JSON tab ကို ဖွင့်ပါ။",
             "step2": "Sales/inventory တွင် items, summary, meta ပါဝင်သည်။ product တစ်ခုချင်းစီ လိုပါက items အပေါ် Split Out node သုံးပါ။",
-            "step3": "နောက် node တွင် expression ဖြင့် field များ ခေါ်ပါ — summary.netAmount သို့ cash route တွင် netSalesTotal။",
+            "step3": "နောက် node တွင် expression ဖြင့် field များ ခေါ်ပါ — summary.salesTotal သို့ cash route တွင် netSalesTotal။",
             "paginatedNote": "List endpoint သည် { items, summary, meta }။ Cash/summary route သည် netSalesTotal, cashInHand ပါ flat object။"
           },
           "expressions": {
             "title": "Expression ဥပမာ (sales)",
             "itemExample": "{{ $json.items[0].productName }}\n{{ $json.items[0].netAmount }}",
-            "summaryExample": "{{ $json.summary.netAmount }}\n{{ $json.summary.estimatedProfit }}",
+            "summaryExample": "{{ $json.summary.salesTotal }}\n{{ $json.summary.profitTotal }}",
             "cashExample": "{{ $json.netSalesTotal }}\n{{ $json.cashInHand }}"
           },
           "automationTitle": "n8n: အလိုအလျောက်ပို့ခြင်း",
@@ -888,6 +917,9 @@
       "dateRequired": "Date is required",
       "max64": "Must be 64 characters or less",
       "max128": "Must be 128 characters or less",
+      "max255": "အက္ခရာ ၂၅၅ လုံးထက်မပိုရ",
+      "maxBuyPrice": "ဝယ်ဈေးသည် အလွန်ကြီးနေသည်",
+      "buyPriceRequired": "ဝယ်ဈေးထည့်ပါ",
       "invalidValue": "Invalid value",
       "parentCategoryRequired": "Parent category လိုအပ်သည်"
     },

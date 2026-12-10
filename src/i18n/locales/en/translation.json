@@ -215,7 +215,8 @@
       "rowsPerPage": "Rows per page",
       "batchSize": "Load per batch",
       "firstPage": "First page",
-      "lastPage": "Last page"
+      "lastPage": "Last page",
+      "actions": "Actions"
     },
     "filters": {
       "stock": {
@@ -457,7 +458,31 @@
       "searchProduct": "Search product by name or code...",
       "noProductsFound": "No products found.",
       "selectTopCategoryFirst": "Select top first",
-      "by": "By"
+      "by": "By",
+      "buyPriceMissing": "No price",
+      "missingBuyPriceFilter": "Buy price filter",
+      "missingBuyPriceOptions": {
+        "ALL": "All movements",
+        "MISSING_BUY_PRICE": "IN without buy price"
+      },
+      "buyPriceAddTitle": "Add buy price",
+      "buyPriceEditTitle": "Edit buy price",
+      "buyPriceAddAction": "Add price",
+      "buyPriceEditAction": "Edit buy price",
+      "buyPriceReason": "Reason",
+      "buyPriceReasonPlaceholder": "Optional note for the audit log",
+      "buyPricePreview": "Preview: {{price}} MMK",
+      "buyPriceReview": "Review",
+      "buyPriceConfirmTitle": "Recalculate costs?",
+      "buyPriceConfirmBody": "This will recalculate cost and profit for past sales of this product.",
+      "buyPriceConfirmPrice": "New buy price: {{price}} MMK",
+      "buyPriceConfirmSave": "Save and recalculate",
+      "buyPriceRecalcSummary": "Updated {{count}} order line(s). Total cost {{oldTotal}} → {{newTotal}} MMK.",
+      "buyPriceEditedBadge": "Edited",
+      "buyPriceAuditTitle": "Buy price history",
+      "buyPriceAuditEmpty": "No price changes recorded.",
+      "buyPriceAuditAdded": "— → {{price}} MMK",
+      "buyPriceAuditChanged": "{{from}} → {{to}} MMK"
     },
     "products": {
       "description": "Manage catalog items, prices, and product information.",
@@ -572,6 +597,10 @@
       "soldQty": "Sold qty",
       "gross": "Gross",
       "net": "Net",
+      "totalCost": "Total cost",
+      "salesTotal": "Sales total (after item discounts)",
+      "costTotal": "Cost total",
+      "profitTotal": "Profit total",
       "unitCost": "Unit cost",
       "profit": "Profit",
       "salesSummary": "Sales summary",
@@ -835,7 +864,7 @@
           "expressions": {
             "title": "Example expressions (sales row)",
             "itemExample": "{{ $json.items[0].productName }}\n{{ $json.items[0].netAmount }}",
-            "summaryExample": "{{ $json.summary.netAmount }}\n{{ $json.summary.estimatedProfit }}",
+            "summaryExample": "{{ $json.summary.salesTotal }}\n{{ $json.summary.profitTotal }}",
             "cashExample": "{{ $json.netSalesTotal }}\n{{ $json.cashInHand }}"
           },
           "automationTitle": "n8n: Automate delivery",
@@ -888,6 +917,9 @@
       "dateRequired": "Date is required",
       "max64": "Must be 64 characters or less",
       "max128": "Must be 128 characters or less",
+      "max255": "Must be 255 characters or less",
+      "maxBuyPrice": "Buy price is too large",
+      "buyPriceRequired": "Enter a buy price",
       "invalidValue": "Invalid value",
       "parentCategoryRequired": "Parent category is required"
     },

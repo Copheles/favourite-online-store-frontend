@@ -45,6 +45,7 @@ export const queryKeys = {
       [...queryKeys.stock.all, params] as const,
     movements: (params: ListStockMovementsParams) =>
       ["stock-movements", params] as const,
+    movementDetail: (id: string) => ["stock-movements", "detail", id] as const,
   },
   reports: {
     all: ["reports"] as const,

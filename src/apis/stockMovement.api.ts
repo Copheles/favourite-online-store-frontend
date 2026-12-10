@@ -17,6 +17,18 @@ export interface StockMovementUserRef {
   role: string;
 }
 
+export interface StockMovementPriceAudit {
+  id: string;
+  stockMovementId: string;
+  productId: string;
+  branchId: string;
+  oldBuyPrice: number | null;
+  newBuyPrice: number;
+  reason: string | null;
+  changedAt: string;
+  changedBy?: StockMovementUserRef | null;
+}
+
 export interface StockMovement {
   id: string;
   productId: string;
@@ -32,6 +44,10 @@ export interface StockMovement {
   currentStockQty?: number;
   product?: StockMovementProductRef;
   createdBy?: StockMovementUserRef | null;
+  priceAudits?: StockMovementPriceAudit[];
+  _count?: {
+    priceAudits: number;
+  };
 }
 
 export interface CreateStockMovementInput {
@@ -50,11 +66,28 @@ export interface ListStockMovementsParams {
   branchId?: string;
   productId?: string;
   type?: ListMovementTypeFilter;
+  missingBuyPriceOnly?: boolean;
   fromDate?: string;
   toDate?: string;
   search?: string;
   page?: number;
   limit?: number;
+}
+
+export interface UpdateStockMovementBuyPriceInput {
+  buyPrice: number;
+  reason?: string;
+}
+
+export interface BuyPriceRecalculationSummary {
+  orderItemsUpdated: number;
+  oldTotalCost: number;
+  newTotalCost: number;
+}
+
+export interface UpdateStockMovementBuyPriceResponse {
+  movement: StockMovement;
+  summary: BuyPriceRecalculationSummary;
 }
 
 export async function listStockMovements(
@@ -71,6 +104,24 @@ export async function createStockMovement(
 ): Promise<StockMovement> {
   const { data } = await axiosClient.post<StockMovement>(
     "/api/stock-movements",
+    input,
+  );
+  return data;
+}
+
+export async function getStockMovement(id: string): Promise<StockMovement> {
+  const { data } = await axiosClient.get<StockMovement>(
+    `/api/stock-movements/${id}`,
+  );
+  return data;
+}
+
+export async function patchStockMovementBuyPrice(
+  movementId: string,
+  input: UpdateStockMovementBuyPriceInput,
+): Promise<UpdateStockMovementBuyPriceResponse> {
+  const { data } = await axiosClient.patch<UpdateStockMovementBuyPriceResponse>(
+    `/api/stock-movements/${movementId}/buy-price`,
     input,
   );
   return data;
