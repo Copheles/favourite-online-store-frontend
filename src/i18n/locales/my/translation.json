@@ -474,6 +474,14 @@
       "noMovementsFiltered": "No restock records match your search or date filters. Try Reset.",
       "searchProduct": "အမည် သို့မဟုတ် ကုဒ်ဖြင့် ရှာပါ...",
       "noProductsFound": "ကုန်ပစ္စည်း မတွေ့ပါ။",
+      "identifier": {
+        "barcode": "Barcode",
+        "code": "Code",
+        "copy": "Copy",
+        "copied": "Copy လုပ်ပြီး",
+        "noBarcode": "Barcode မရှိပါ",
+        "toggleLabel": "Barcode သို့မဟုတ် Code ပြရန်"
+      },
       "selectTopCategoryFirst": "Top အရင်ရွေး",
       "by": "ပြုလုပ်သူ",
       "buyPriceMissing": "စျေးမရှိ",

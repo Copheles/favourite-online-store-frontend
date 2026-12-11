@@ -147,6 +147,7 @@ export function ProductStockEditPage() {
             productId: product.id,
             name: product.name,
             code: product.code,
+            barcode: product.barcode,
           }}
           onClose={() => setRestockOpen(false)}
           onSuccess={() => showToast("success", t("pos.stock.restockSuccess"))}

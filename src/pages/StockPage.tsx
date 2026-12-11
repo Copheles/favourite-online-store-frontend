@@ -462,6 +462,7 @@ export function StockPage() {
             productId: restockProduct.id,
             name: restockProduct.name,
             code: restockProduct.code,
+            barcode: restockProduct.barcode,
           }}
           onClose={() => setRestockProduct(null)}
           onSuccess={() =>

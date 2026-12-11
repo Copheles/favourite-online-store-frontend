@@ -18,6 +18,7 @@ import { FormTextField } from "@/components/forms/FormTextField";
 import { FormTextareaField } from "@/components/forms/FormTextareaField";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { ProductCombobox } from "@/components/shared/pos/ProductCombobox";
+import { ProductIdentifierCopyRow } from "@/components/shared/pos/ProductIdentifierCopyRow";
 import { useBranch } from "@/hooks/useBranch";
 import { useStockMovementMutation } from "@/hooks/useStock";
 import { todayISO } from "@/lib/format";
@@ -30,6 +31,13 @@ export interface RestockInitialProduct {
   productId: string;
   name: string;
   code: string;
+  barcode: string | null;
+}
+
+interface SelectedProductIdentifier {
+  productId: string;
+  code: string;
+  barcode: string | null;
 }
 
 interface RestockModalProps {
@@ -54,6 +62,16 @@ export function RestockModal({
   const [selectedLabel, setSelectedLabel] = useState(
     initialProduct ? `${initialProduct.name} (${initialProduct.code})` : "",
   );
+  const [selectedIdentifier, setSelectedIdentifier] =
+    useState<SelectedProductIdentifier | null>(
+      initialProduct
+        ? {
+            productId: initialProduct.productId,
+            code: initialProduct.code,
+            barcode: initialProduct.barcode,
+          }
+        : null,
+    );
 
   const branchOptions = useMemo(
     () =>
@@ -100,6 +118,7 @@ export function RestockModal({
     prevBranchRef.current = formBranchId;
     form.setValue("productId", "");
     setSelectedLabel("");
+    setSelectedIdentifier(null);
   }, [formBranchId, form, initialProduct]);
 
   function onSubmit(values: StockMovementFormValues) {
@@ -167,6 +186,11 @@ export function RestockModal({
                     onChange={(productId, product) => {
                       field.onChange(productId);
                       setSelectedLabel(`${product.name} (${product.code})`);
+                      setSelectedIdentifier({
+                        productId,
+                        code: product.code,
+                        barcode: product.barcode,
+                      });
                     }}
                   />
                 </FormControl>
@@ -174,6 +198,15 @@ export function RestockModal({
               </FormItem>
             )}
           />
+          {selectedIdentifier && (
+            <div className="sm:col-span-2">
+              <ProductIdentifierCopyRow
+                key={selectedIdentifier.productId}
+                code={selectedIdentifier.code}
+                barcode={selectedIdentifier.barcode}
+              />
+            </div>
+          )}
           <FormTextField
             control={form.control}
             name="quantity"

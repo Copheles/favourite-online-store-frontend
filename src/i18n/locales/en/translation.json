@@ -474,6 +474,14 @@
       "noMovementsFiltered": "No restock records match your search or date filters. Try Reset.",
       "searchProduct": "Search product by name or code...",
       "noProductsFound": "No products found.",
+      "identifier": {
+        "barcode": "Barcode",
+        "code": "Code",
+        "copy": "Copy",
+        "copied": "Copied",
+        "noBarcode": "No barcode",
+        "toggleLabel": "Show barcode or code"
+      },
       "selectTopCategoryFirst": "Select top first",
       "by": "By",
       "buyPriceMissing": "No price",
