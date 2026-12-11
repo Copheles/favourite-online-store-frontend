@@ -157,6 +157,22 @@
   border-bottom: none;
 }
 
+.receipt-items col.col-name {
+  width: var(--receipt-col-name);
+}
+
+.receipt-items col.col-qty {
+  width: var(--receipt-col-qty);
+}
+
+.receipt-items col.col-price {
+  width: var(--receipt-col-price);
+}
+
+.receipt-items col.col-amount {
+  width: var(--receipt-col-amount);
+}
+
 .receipt-items .col-name {
   width: var(--receipt-col-name);
   text-align: left;
@@ -188,30 +204,43 @@
 }
 
 .receipt-totals-table {
-  /* Few rows, large figures: size columns to content so amounts never clip. */
-  table-layout: auto;
+  /* Same fixed columns as the items table, so the total qty sits under the items' Qty. */
   font-size: var(--receipt-font-totals);
   font-weight: 500;
-}
-
-.receipt-totals-table .col-name {
-  width: auto;
-}
-
-.receipt-totals-table .col-qty,
-.receipt-totals-table .col-amount {
-  width: 1%;
-}
-
-.receipt-totals-table .col-price {
-  width: 0;
-  padding-left: 0;
-  padding-right: 0;
 }
 
 .receipt-pay-block {
   font-size: var(--receipt-font-totals);
   font-weight: 500;
+}
+
+/*
+ * Totals use a larger font than items, so a 7-digit amount can be wider than the
+ * Amount column. Right-aligned overflow would spill past the right edge; a right
+ * float keeps the amount's right edge on the column edge and lets the extra width
+ * extend left into the (empty) Price column instead.
+ */
+.receipt-totals-table td.col-amount {
+  text-align: left;
+}
+
+.receipt-totals-table .receipt-amount-value {
+  float: right;
+  white-space: nowrap;
+}
+
+.receipt-pay-table td {
+  vertical-align: baseline;
+}
+
+.receipt-pay-table .receipt-pay-label {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.receipt-pay-table .strong td {
+  font-weight: 700;
+  font-size: var(--receipt-font-totals-strong);
 }
 
 .receipt-order-note {

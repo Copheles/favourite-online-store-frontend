@@ -173,43 +173,61 @@ export function ReceiptTicket({
 
       <div className="receipt-print-closing receipt-print-closing-totals">
         <table className="receipt-items receipt-totals-table">
+          <colgroup>
+            <col className="col-name" />
+            <col className="col-qty" />
+            <col className="col-price" />
+            <col className="col-amount" />
+          </colgroup>
           <tbody>
             {hasDiscount && (
               <tr>
                 <td className="col-name">Subtotal :</td>
                 <td className="col-qty">{qtySum}</td>
                 <td className="col-price" />
-                <td className="col-amount">{formatMoney(subtotal)}</td>
+                <td className="col-amount">
+                  <span className="receipt-amount-value">
+                    {formatMoney(subtotal)}
+                  </span>
+                </td>
               </tr>
             )}
             {itemDiscount > 0 && (
               <tr>
-                <td className="col-name">Item Discount :</td>
-                <td className="col-qty" />
-                <td className="col-price" />
+                <td className="col-name" colSpan={3}>
+                  Item Discount :
+                </td>
                 <td className="col-amount">
-                  {"\u2212"}
+                  <span className="receipt-amount-value">
+                    {"\u2212"}
                   {formatMoney(itemDiscount)}
+                  </span>
                 </td>
               </tr>
             )}
             {orderDiscount > 0 && (
               <tr>
-                <td className="col-name">Order Discount :</td>
-                <td className="col-qty" />
-                <td className="col-price" />
+                <td className="col-name" colSpan={3}>
+                  Order Discount :
+                </td>
                 <td className="col-amount">
-                  {"\u2212"}
+                  <span className="receipt-amount-value">
+                    {"\u2212"}
                   {formatMoney(orderDiscount)}
+                  </span>
                 </td>
               </tr>
             )}
             {deliveryFee > 0 && (
               <tr>
-                <td className="col-name">Delivery :</td>
-                <td className="col-qty" />
-                <td className="col-price" />
-                <td className="col-amount">{formatMoney(deliveryFee)}</td>
+                <td className="col-name" colSpan={3}>
+                  Delivery :
+                </td>
+                <td className="col-amount">
+                  <span className="receipt-amount-value">
+                    {formatMoney(deliveryFee)}
+                  </span>
+                </td>
               </tr>
             )}
             {!hasDiscount && (
@@ -217,7 +235,11 @@ export function ReceiptTicket({
                 <td className="col-name">Total :</td>
                 <td className="col-qty">{qtySum}</td>
                 <td className="col-price" />
-                <td className="col-amount">{formatMoney(amountSum)}</td>
+                <td className="col-amount">
+                  <span className="receipt-amount-value">
+                    {formatMoney(amountSum)}
+                  </span>
+                </td>
               </tr>
             )}
           </tbody>
@@ -225,24 +247,50 @@ export function ReceiptTicket({
 
         <div className="receipt-divider" />
 
-        <div className="receipt-pay-block">
-          <div className="receipt-total-row strong">
-            <span>Net Total :</span>
-            <span>{formatMoney(totals.netTotal)}</span>
-          </div>
-          {payment && (
-            <>
-              <div className="receipt-total-row">
-                <span>Pay Amount :</span>
-                <span>{formatMoney(payment.paidAmount)}</span>
-              </div>
-              <div className="receipt-total-row">
-                <span>Change :</span>
-                <span>{formatMoney(payment.changeAmount)}</span>
-              </div>
-            </>
-          )}
-        </div>
+        <table className="receipt-items receipt-totals-table receipt-pay-block receipt-pay-table">
+          <colgroup>
+            <col className="col-name" />
+            <col className="col-qty" />
+            <col className="col-price" />
+            <col className="col-amount" />
+          </colgroup>
+          <tbody>
+            <tr className="strong">
+              <td className="receipt-pay-label" colSpan={3}>
+                Net Total :
+              </td>
+              <td className="col-amount">
+                <span className="receipt-amount-value">
+                  {formatMoney(totals.netTotal)}
+                </span>
+              </td>
+            </tr>
+            {payment && (
+              <>
+                <tr>
+                  <td className="receipt-pay-label" colSpan={3}>
+                    Pay Amount :
+                  </td>
+                  <td className="col-amount">
+                    <span className="receipt-amount-value">
+                      {formatMoney(payment.paidAmount)}
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="receipt-pay-label" colSpan={3}>
+                    Change :
+                  </td>
+                  <td className="col-amount">
+                    <span className="receipt-amount-value">
+                      {formatMoney(payment.changeAmount)}
+                    </span>
+                  </td>
+                </tr>
+              </>
+            )}
+          </tbody>
+        </table>
       </div>
 
       <ReceiptOrderNote notes={receipt.notes} />
@@ -270,3 +318,4 @@ export function ReceiptTicket({
     </div>
   );
 }
+
