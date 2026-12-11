@@ -28,7 +28,7 @@ export function buildReceiptTypographyVars(
   const fontShopName = scaleByPaper(paperWidthMm, 11.5, 15) * mul;
   const fontShopLine = scaleByPaper(paperWidthMm, 8.5, 11) * mul;
   const fontMeta = scaleByPaper(paperWidthMm, 9.5, 12.5) * mul;
-  const fontItems = fontMeta;
+  const fontItems = scaleByPaper(paperWidthMm, 8.8, 12.5) * mul;
   const fontTotals = scaleByPaper(paperWidthMm, 11, 15) * mul;
   const fontTotalsStrong = scaleByPaper(paperWidthMm, 12, 16) * mul;
   const fontFooter = scaleByPaper(paperWidthMm, 9, 11) * mul;
@@ -38,10 +38,11 @@ export function buildReceiptTypographyVars(
   const lineHeight = scaleByPaper(paperWidthMm, 1.3, 1.45);
   const textLineHeight = Math.min(1.55, lineHeight + 0.12);
 
-  const colName = scaleByPaper(paperWidthMm, 40, 48);
-  const colQty = scaleByPaper(paperWidthMm, 12, 10);
-  const colPrice = scaleByPaper(paperWidthMm, 24, 21);
-  const colAmount = scaleByPaper(paperWidthMm, 24, 21);
+  // Percent of the printable table width; sized so 7-digit money (9,999,999) fits.
+  const colName = scaleByPaper(paperWidthMm, 33, 37);
+  const colQty = scaleByPaper(paperWidthMm, 11, 10);
+  const colPrice = scaleByPaper(paperWidthMm, 28, 26.5);
+  const colAmount = scaleByPaper(paperWidthMm, 28, 26.5);
 
   const logoMm = scaleByPaper(paperWidthMm, 14, 18);
   const blockGap = scaleByPaper(paperWidthMm, 1.5, 2.5);

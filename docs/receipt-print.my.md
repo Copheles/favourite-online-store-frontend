@@ -8,7 +8,7 @@ POS ဘောက်ချာ (**ReceiptTicket**) ကို browser print dialog 
 
 - `0×0` / `visibility: hidden` **မသုံးပါ** (layout အကျယ် မှားပြီး ဖောင့် မတင်နိုင်ပါ)။
 - မျက်နှာပြင် ပြင်ပ `position: fixed; left: -10000px; top: 0` တွင် ထားပြီး **အကျယ် = စာရွက် အကျယ်** (thermal: `58mm` / `80mm` …၊ A4: `210mm`)၊ **အမြင့် ~1000px** (အလွန်မြင့် iframe မသုံးပါ — print မတိုင်မီ နှောင့်နှေးခြင်း လျော့ရန်)။
-- အကြောင်းအရာ အကျယ်ကို `html` / `body` / `.receipt-print-root` တွင် `width: <paper>mm` ဖြင့် ထားသည်။ အရှည် (roll ဘယ်လောက် ထုတ်မလဲ) ကို **printer driver** က ဆုံးဖြတ်သည်။
+- အကြောင်းအရာ အကျယ်ကို **စာရွက်အကျယ် (paper width) မဟုတ်ဘဲ print လုပ်နိုင်သော အကျယ် (printable width)** ဖြင့် `html` / `body` / `.receipt-print-root` / `.receipt-ticket` တွင် `width` + `max-width` ထားပြီး ဘယ်ဘက်ကပ် (`margin: 0`)၊ `box-sizing: border-box` သုံးသည် (အောက်ပါ **Paper width vs Printable width** ကြည့်ပါ)။ iframe ကိုယ်တိုင်သာ စာရွက်အကျယ်အတိုင်း ရှိနိုင်သည်။ အရှည် (roll ဘယ်လောက် ထုတ်မလဲ) ကို **printer driver** က ဆုံးဖြတ်သည်။
 
 ### Stylesheet ရွေးချယ်ခြင်း (dev vs production)
 
@@ -26,12 +26,33 @@ POS ဘောက်ချာ (**ReceiptTicket**) ကို browser print dialog 
 
 Orders / POS (Sale) မျက်နှာဝင်ချိန် `preloadReceiptFonts()` — Noto Sans 400/700၊ Noto Sans Myanmar 400၊ Pyidaungsu 400 (font stack အရ) — print နှိပ်ချိန်တွင် cache ထဲ ရှိပြီးသား ဖြစ်စေရန်။
 
+## Paper width vs Printable width
+
+Thermal roll တစ်ခုလုံး (paper width) ကို printer က အကုန် print မလုပ်နိုင်ပါ — စုစုပေါင်း ~8mm မရိုက်နိုင်သော နေရာ ရှိသည် (driver paper အမည် `80(72.1) x 3276mm` ၏ `72.1` က print လုပ်နိုင်သော အကျယ်)။
+
+| Roll (paper width) | Print လုပ်နိုင်သော အကျယ် (printable width) |
+|--------------------|----------------------------------------|
+| 80mm | **72mm** |
+| 58mm | **48mm** |
+| အခြား thermal (ဥပမာ 65mm) | paper − 8mm = **57mm** (အနည်းဆုံး 40mm) |
+| A4 | မသက်ဆိုင် (A4 သည် `@page` margin 10mm ဖြင့် အကျယ်အပြည့်) |
+
+- Code: `getPrintableWidthMm(paperWidthMm)` — `src/lib/receipt/buildReceiptPrintPageCss.ts`။ **Thermal အတွက်သာ** သုံးသည်။
+- အကြောင်းအရာကို paper width (80mm) အတိုင်း ချဲ့ထားလျှင် driver က ညာဘက် ~8mm ကို ဖြတ်ပစ်သည် — **2026-12-11 ဖြစ်ခဲ့သော ပြဿနာ**: Amount ကော်လံ ညာဘက် ပြတ်ပြီး `50,000` က `50,0(` ဖြစ်ခဲ့သည် (Total / Net Total လည်း)။ ယခု ပင်မ အကြောင်းအရာကို printable width အတွင်းသာ ထားသည်။
+- ဇယား အကျယ်ကို percent ဖြင့် ပေးထားသည် (`receiptTypography.ts`): Name / Qty / Price / Amount ≈ 33/11/28/28 (58mm) နှင့် 37/10/26.5/26.5 (80mm)။ ဂဏန်း ၇ လုံး (`1,250,000`၊ `9,999,999`) ကို font အကြီး/အသေး (small / medium / large) အားလုံးတွင် မဖြတ်ဘဲ ဆန့်ရန် ချိန်ထားသည်။ ပစ္စည်းအမည် ရှည်လျှင် ဆင်းကြောင်းခွဲ (`overflow-wrap: anywhere`)၊ Qty / Price / Amount က `nowrap` + ညာညှိ။ Totals ဇယား (Subtotal / Discount / Total) က `table-layout: auto` ဖြင့် ဂဏန်းအလိုက် ကော်လံ အကျယ် ယူသည်။
+- 58mm တွင် item စာလုံးကို အနည်းငယ် လျှော့ထားသည် (item font ≈ 8.8px at 58mm; 80mm = 12.5px)။
+
 ## စာရွက် အမျိုးအစား (`@page`)
 
 | Mode | `@page` |
 |------|---------|
-| Thermal (58 / 65 / 80 / shop default mm) | `@page { margin: 0; }` — **`size` ထဲတွင် အမြင့် သတ်မှတ်ခြင်း မရှိ** (Xprinter စသော driver များက custom အမြင့်ကို မလက်ခံဘဲ max roll length ထုတ်ပြီး ကြေကွဲသော blank feed ဖြစ်ခဲ့သည်) |
+| Thermal (58 / 65 / 80 / shop default mm) | `@page { size: <paper အကျယ်>mm auto; margin: 0; }` ဥပမာ `size: 80mm auto` / `size: 58mm auto` |
 | A4 | `@page { size: A4 portrait; margin: 10mm; }` — ပစ္စည်းများ စာမျက်နှာ များစွာ ဖြစ်နိုင် |
+
+**ဘာကြောင့် အကျယ်ပါပြီး အမြင့် `auto`?**
+
+- **အကျယ် ထည့်ရသည်:** `size` မပါလျှင် Chrome က driver ၏ default စာရွက်ကို သုံးပြီး (printable ~72mm) အကြောင်းအရာ ညာဘက် ပြတ်သွားနိုင်သည်။ ရွေးထားသော roll အကျယ်ကို `@page` ဖြင့် ပြောပြရသည်။
+- **အမြင့်ကို `auto` ထားရသည်:** **ဂဏန်းအမြင့် (ဥပမာ `80mm 300mm`) မထည့်ပါနှင့်** — Xprinter စသော driver များက custom အမြင့်ကို မလက်ခံဘဲ max roll length ထုတ်ပြီး ကြေကွဲသော blank feed ရှည်ကြီး ဖြစ်ခဲ့သည်။ အရှည်ကို document အဆုံးအထိ driver/Chrome က ဆုံးဖြတ်သည်။
 
 Thermal receipt **အရှည်** = browser + printer driver က document အဆုံးအထိ print လုပ်သည်။ Shop တွင် driver settings မှန်ကန်ရန် လိုအပ်သည် (အောက်ပါ **ဆိုင် printer ဆက်တင်** ကြည့်ပါ)။
 
@@ -39,7 +60,7 @@ Thermal receipt **အရှည်** = browser + printer driver က document အ�
 
 Chrome print dialog နှင့် thermal driver မှာ အောက်ပါအတိုင်း ထားပါ — မထားပါက blank စာရွက် ရှည် feed ခံရနိုင် သို့မဟုတ် receipt ကို စာမျက်နှာ များစွာ ခွဲသွားနိုင်။
 
-1. **Paper size / Media:** roll အတွက် **အရှည် အရှည်ဆုံး** ရွေးပါ — ဥပမာ **80(72.1) x 3276mm** သို့မဟုတ် driver အတွင်း **「Receipt」** / continuous roll ( **A4** သို့မဟုတ် **80×297mm** လို အရှည် တို စာရွက် ကို မရွေးပါ — receipt ရှည်လျှင် ခွဲသွားနိုင်)။
+1. **Paper size / Media:** roll အတွက် **အရှည် အရှည်ဆုံး** ရွေးပါ — ဥပမာ **80(72.1) x 3276mm** (58mm roll ဆိုလျှင် driver ၏ 58 roll) သို့မဟုတ် driver အတွင်း **「Receipt」** / continuous roll ( **A4** သို့မဟုတ် **80×297mm** လို အရှည် တို စာရွက် ကို မရွေးပါ — receipt ရှည်လျှင် ခွဲသွားနိုင်)။
 2. **Paper cut:** **Cut at end of document** (သို့မဟုတ် driver ဘာသာစကားအတိုင်း ပုံနှိပ်ပြီး အဆုံးတွင် ခုတ်)။
 3. **Chrome print dialog:**
    - **Margins:** None
@@ -87,12 +108,27 @@ Settings → receipt paper **အကျယ်** ကို စက်ပေါ် r
 | Production build (`npm run build && npm run preview`) တွင် ဖောင့်/စတိုင် မှန် | ☐ | ☐ | ☐ |
 | Driver: Receipt roll + cut at end of document | ☐ | ☐ | — |
 
+### Print အကျယ် ပြင်ဆင်ပြီးနောက် စစ်ရန် (Amount မပြတ်ရ)
+
+ထုတ်ထားသော ဘောက်ချာ၏ **ညာဘက်အစွန်** (Amount, Total, Net Total, Pay Amount, Change နှင့် ဆိုင်အမည်) မဖြတ်ရ။ `50,000` ကို `50,0(` လို မမြင်ရ။
+
+| စုံစမ်းမှု | 58mm | 80mm |
+|-------------|------|------|
+| ပစ္စည်း 3 ခု (စာရင်းတို) | ☐ | ☐ |
+| ပစ္စည်း 60+ ခု (စာရင်းရှည်) | ☐ | ☐ |
+| `1,250,000` ကဲ့သို့ ဂဏန်း ၇ လုံး (Price + Amount + Total + Net Total) | ☐ | ☐ |
+| မြန်မာအမည် အလျား ရှည် (၂–၃ လိုင်း ခွဲ) | ☐ | ☐ |
+| Settings → font small / medium / large | ☐ | ☐ |
+| Printer: paper `80(72.1) x 3276mm`၊ Margins None၊ Scale 100%၊ Headers/footers Off၊ Cut at end | ☐ | ☐ |
+
 **မှတ်ချက်:** `npm run preview` (production build) တွင် ပစ္စည်း ၅ / ၁၀၀၊ 58mm နှင့် 80mm — preview တွင် **ဘောက်ချာ အပြည့်** (လွတ်/စတိုင် မပါ)၊ dialog **~၁ စက္ကန့်**၊ dev တွင် `click→print` **< 1000ms** မျှော်မှန်းပါ။
 
 ## နည်းပညာ
 
 - Component: `src/components/receipt/ReceiptTicket.tsx`
 - Print entry: `printWhenFontsReady()` → `printReceiptInIframe()`
+- Page / printable width CSS: `src/lib/receipt/buildReceiptPrintPageCss.ts` (`getPrintableWidthMm`, `buildReceiptAtPageRule`, `buildReceiptIframePrintLayoutCss`) — test: `buildReceiptPrintPageCss.test.ts`
+- ဇယား ကော်လံ % / font: `src/lib/receiptTypography.ts`၊ `src/components/receipt/receipt-print.css`
 - Iframe ready: `src/lib/receipt/waitForReceiptIframeDocument.ts` (`.receipt-print-root`)
 - Prepare budget: `src/lib/receipt/receiptPrintPrepare.ts` (800ms + 3000ms max)
 - Styles cache: `src/lib/receipt/collectReceiptPrintStyles.ts`

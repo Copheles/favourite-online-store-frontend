@@ -160,8 +160,8 @@
 .receipt-items .col-name {
   width: var(--receipt-col-name);
   text-align: left;
-  word-break: break-word;
-  overflow-wrap: break-word;
+  word-break: normal;
+  overflow-wrap: anywhere;
   line-break: auto;
   hyphens: none;
 }
@@ -188,8 +188,25 @@
 }
 
 .receipt-totals-table {
+  /* Few rows, large figures: size columns to content so amounts never clip. */
+  table-layout: auto;
   font-size: var(--receipt-font-totals);
   font-weight: 500;
+}
+
+.receipt-totals-table .col-name {
+  width: auto;
+}
+
+.receipt-totals-table .col-qty,
+.receipt-totals-table .col-amount {
+  width: 1%;
+}
+
+.receipt-totals-table .col-price {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .receipt-pay-block {
