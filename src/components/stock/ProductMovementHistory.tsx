@@ -146,8 +146,8 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label
             className={cn(
-              "flex items-center gap-2 text-sm text-foreground",
-              missingPriceActive && "opacity-50",
+              "inline-flex h-10 cursor-pointer select-none items-center gap-2 px-1 text-sm font-medium text-foreground",
+              missingPriceActive && "cursor-not-allowed opacity-50",
             )}
           >
             <Switch

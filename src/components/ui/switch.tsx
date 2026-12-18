@@ -42,16 +42,16 @@ export function Switch({
       onClick={toggle}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-primary" : "bg-muted",
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-0 p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50",
+        checked ? "bg-primary" : "bg-slate-300 dark:bg-slate-600",
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none block size-5 translate-x-0.5 rounded-full bg-background shadow-sm transition-transform",
-          checked && "translate-x-[1.375rem]",
+          "pointer-events-none block size-4 rounded-full bg-white shadow-sm transition-transform",
+          checked ? "translate-x-4" : "translate-x-0",
         )}
       />
     </button>
