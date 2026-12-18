@@ -138,7 +138,9 @@ export function ProductStockEditPage() {
           </p>
         )}
 
-        <ProductMovementHistory productId={productId} />
+        <div className="shrink-0">
+          <ProductMovementHistory productId={productId} />
+        </div>
       </PosPageShell>
 
       {canRestock && restockOpen && (

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  readUrlBoolean,
   readUrlLimit,
   readUrlPage,
   readUrlString,
   resetUrlPage,
+  writeUrlBoolean,
   writeUrlLimit,
   writeUrlPage,
   writeUrlString,
@@ -115,6 +117,36 @@ export function useUrlEnumParam<T extends string>(
       );
     },
     [defaultValue, key, setSearchParams, validValues],
+  );
+
+  return [value, setValue] as const;
+}
+
+export function useUrlBooleanParam(
+  key: string,
+  defaultValue: boolean,
+) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const value = readUrlBoolean(searchParams, key, defaultValue);
+
+  const setValue = useCallback(
+    (
+      nextValue: boolean,
+      options?: SetSearchParamsOptions & { resetPage?: boolean },
+    ) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          writeUrlBoolean(next, key, nextValue, defaultValue);
+          if (options?.resetPage !== false) {
+            resetUrlPage(next);
+          }
+          return next;
+        },
+        { replace: options?.replace ?? false },
+      );
+    },
+    [defaultValue, key, setSearchParams],
   );
 
   return [value, setValue] as const;

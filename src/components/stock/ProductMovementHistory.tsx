@@ -25,7 +25,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useStockMovements } from "@/hooks/useStock";
 import { useAuth } from "@/hooks/useAuth";
-import { useUrlEnumParam, useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
+import {
+  useUrlBooleanParam,
+  useUrlEnumParam,
+  useUrlLimit,
+  useUrlPage,
+} from "@/hooks/useUrlQuery";
+import { buildProductMovementListParams } from "@/lib/productMovementHistory";
+import { Switch } from "@/components/ui/switch";
 import { formatDate, formatMoney } from "@/lib/format";
 import { PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/queryConfig";
 import type { StockMovement, StockMovementType } from "@/apis/stockMovement.api";
@@ -75,7 +82,10 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
   const canManageStockEdits = hasStoreOperatorAccess;
   const { toasts, showToast, dismiss } = usePosToast();
   const [page, setPage] = useUrlPage();
-  const [limit, setLimit] = useUrlLimit(PAGE_SIZE.stock, PAGE_SIZE_OPTIONS.stock);
+  const [limit, setLimit] = useUrlLimit(
+    PAGE_SIZE.stockMovements,
+    PAGE_SIZE_OPTIONS.stockMovements,
+  );
   const [typeFilter, setTypeFilter] = useUrlEnumParam<MovementTypeFilter>(
     "type",
     "ALL",
@@ -86,6 +96,7 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
     "ALL",
     MISSING_PRICE_FILTERS,
   );
+  const [showSales, setShowSales] = useUrlBooleanParam("showSales", false);
   const [buyPriceDialog, setBuyPriceDialog] = useState<{
     movement: StockMovement;
     mode: "add" | "edit";
@@ -103,13 +114,16 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
     }
   }, [missingPriceActive, setTypeFilter, typeFilter]);
 
-  const query = useStockMovements({
+  const listParams = buildProductMovementListParams({
     productId,
-    type: missingFilter === "MISSING_BUY_PRICE" ? "IN" : typeFilter,
-    missingBuyPriceOnly: missingFilter === "MISSING_BUY_PRICE",
+    showSales,
+    typeFilter,
+    missingPriceActive,
     page,
     limit,
   });
+
+  const query = useStockMovements(listParams);
 
   const rows = query.data?.items ?? [];
   const totalPages = query.data?.meta.totalPages ?? 1;
@@ -117,12 +131,33 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
     canManageStockEdits || rows.some((row) => priceAuditCount(row) > 0);
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 pb-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-bold text-foreground">
-          {t("pos.stock.movementHistory")}
-        </h2>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-foreground">
+            {t("pos.stock.movementHistory")}
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            {showSales
+              ? t("pos.stock.movementHistoryCaptionAll")
+              : t("pos.stock.movementHistoryCaptionManual")}
+          </p>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label
+            className={cn(
+              "flex items-center gap-2 text-sm text-foreground",
+              missingPriceActive && "opacity-50",
+            )}
+          >
+            <Switch
+              checked={showSales}
+              disabled={missingPriceActive}
+              onCheckedChange={(checked) => setShowSales(checked)}
+              aria-label={t("pos.stock.showSalesToggle")}
+            />
+            <span>{t("pos.stock.showSalesToggle")}</span>
+          </label>
           <PosFilterSelect
             value={missingFilter}
             options={MISSING_PRICE_FILTERS}
@@ -166,7 +201,7 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
             ))}
           </PosRecordCardList>
 
-          <PosDataTable className="hidden md:block">
+          <PosDataTable scrollMode="x" className="hidden md:block">
             <PosTable>
               <PosTableHead>
                 <tr>
@@ -208,7 +243,7 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         totalPages={totalPages}
         total={query.data?.meta.total}
         limit={limit}
-        pageSizeOptions={PAGE_SIZE_OPTIONS.stock}
+        pageSizeOptions={PAGE_SIZE_OPTIONS.stockMovements}
         onPageChange={setPage}
         onPageSizeChange={setLimit}
       />

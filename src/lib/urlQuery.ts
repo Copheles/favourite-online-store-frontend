@@ -66,3 +66,35 @@ export function writeUrlLimit(
     params.set("limit", String(limit));
   }
 }
+
+export function readUrlBoolean(
+  searchParams: URLSearchParams,
+  key: string,
+  defaultValue: boolean,
+): boolean {
+  const raw = searchParams.get(key);
+  if (raw == null) {
+    return defaultValue;
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "true" || normalized === "1") {
+    return true;
+  }
+  if (normalized === "false" || normalized === "0") {
+    return false;
+  }
+  return defaultValue;
+}
+
+export function writeUrlBoolean(
+  params: URLSearchParams,
+  key: string,
+  value: boolean,
+  defaultValue: boolean,
+) {
+  if (value === defaultValue) {
+    params.delete(key);
+  } else {
+    params.set(key, value ? "true" : "false");
+  }
+}

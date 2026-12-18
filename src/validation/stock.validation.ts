@@ -1,6 +1,18 @@
 import { z } from "zod";
+import { isEditOrderSaleOutNote, isSaleOutNote } from "@/lib/stockMovement";
 import { stockMovementTypeSchema } from "@/validation/common.validation";
 import { optionalString } from "@/validation/common.validation";
+
+function reservedSaleOutNoteRefinement(note: string | undefined): boolean {
+  if (!note) {
+    return true;
+  }
+  const trimmed = note.trim();
+  if (!trimmed) {
+    return true;
+  }
+  return !isSaleOutNote(trimmed) && !isEditOrderSaleOutNote(trimmed);
+}
 
 export const getStockMovementSchema = (t: (key: string) => string) =>
   z.object({
@@ -10,7 +22,10 @@ export const getStockMovementSchema = (t: (key: string) => string) =>
     quantity: z.number().min(1, t("pos.validation.quantityMin")),
     buyPrice: z.number().min(0, t("pos.validation.minZero")).nullable().optional(),
     purchaseDate: z.string().min(1, t("pos.validation.dateRequired")),
-    note: optionalString(255),
+    note: optionalString(255).refine(
+      (note) => reservedSaleOutNoteRefinement(note),
+      { message: t("pos.stock.reservedOutNotePrefix") },
+    ),
   });
 
 export type StockMovementFormValues = z.infer<
@@ -59,7 +74,10 @@ export const getStockMovementManualOutSchema = (t: (key: string) => string) =>
       .trim()
       .max(1000, t("pos.validation.max255"))
       .optional()
-      .or(z.literal("")),
+      .or(z.literal(""))
+      .refine((note) => reservedSaleOutNoteRefinement(note), {
+        message: t("pos.stock.reservedOutNotePrefix"),
+      }),
     reason: z.string().max(255, t("pos.validation.max255")).optional().or(z.literal("")),
   });
 

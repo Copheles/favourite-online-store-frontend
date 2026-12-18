@@ -3,10 +3,26 @@ import { cn } from "@/lib/utils";
 export function PosDataTable({
   children,
   className,
+  scrollMode = "card",
 }: {
   children: React.ReactNode;
   className?: string;
+  /** `card` clips for rounded corners; `x` grows vertically with horizontal scroll only */
+  scrollMode?: "card" | "x";
 }) {
+  if (scrollMode === "x") {
+    return (
+      <div
+        className={cn(
+          "overflow-x-auto rounded-xl border border-border/70 bg-card shadow-card",
+          className,
+        )}
+      >
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn(

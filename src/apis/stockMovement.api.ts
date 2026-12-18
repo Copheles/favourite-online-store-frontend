@@ -67,6 +67,7 @@ export interface ListStockMovementsParams {
   productId?: string;
   type?: ListMovementTypeFilter;
   missingBuyPriceOnly?: boolean;
+  includeSaleOut?: boolean;
   fromDate?: string;
   toDate?: string;
   search?: string;
