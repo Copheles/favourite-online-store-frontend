@@ -36,6 +36,7 @@ export interface RestockInitialProduct {
 
 interface SelectedProductIdentifier {
   productId: string;
+  name: string;
   code: string;
   barcode: string | null;
 }
@@ -67,6 +68,7 @@ export function RestockModal({
       initialProduct
         ? {
             productId: initialProduct.productId,
+            name: initialProduct.name,
             code: initialProduct.code,
             barcode: initialProduct.barcode,
           }
@@ -188,6 +190,7 @@ export function RestockModal({
                       setSelectedLabel(`${product.name} (${product.code})`);
                       setSelectedIdentifier({
                         productId,
+                        name: product.name,
                         code: product.code,
                         barcode: product.barcode,
                       });
@@ -202,6 +205,7 @@ export function RestockModal({
             <div className="sm:col-span-2">
               <ProductIdentifierCopyRow
                 key={selectedIdentifier.productId}
+                name={selectedIdentifier.name}
                 code={selectedIdentifier.code}
                 barcode={selectedIdentifier.barcode}
               />

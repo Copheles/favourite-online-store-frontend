@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createStockMovement,
   listStockMovements,
+  patchManualStockOutAdjustment,
   patchStockMovementBuyPrice,
   type CreateStockMovementInput,
   type ListStockMovementsParams,
+  type UpdateManualStockOutAdjustmentInput,
   type UpdateStockMovementBuyPriceInput,
 } from "@/apis/stockMovement.api";
 import {
@@ -60,6 +62,26 @@ export function useStockMovementBuyPriceMutation() {
     mutationFn: (input: UpdateStockMovementBuyPriceInput & { movementId: string }) =>
       patchStockMovementBuyPrice(input.movementId, {
         buyPrice: input.buyPrice,
+        reason: input.reason,
+      }),
+    onSuccess: () => {
+      invalidateStockAndReports(queryClient);
+    },
+  });
+}
+
+export function useStockMovementManualOutMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (
+      input: UpdateManualStockOutAdjustmentInput & { movementId: string },
+    ) =>
+      patchManualStockOutAdjustment(input.movementId, {
+        buyPrice: input.buyPrice,
+        quantity: input.quantity,
+        purchaseDate: input.purchaseDate,
+        note: input.note,
         reason: input.reason,
       }),
     onSuccess: () => {

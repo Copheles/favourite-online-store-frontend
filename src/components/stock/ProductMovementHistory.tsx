@@ -32,6 +32,8 @@ import type { StockMovement, StockMovementType } from "@/apis/stockMovement.api"
 import { cn } from "@/lib/utils";
 import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
 import { StockMovementBuyPriceDialog } from "@/components/stock/StockMovementBuyPriceDialog";
+import { StockManualOutAdjustmentDialog } from "@/components/stock/StockManualOutAdjustmentDialog";
+import { isManualStockOutMovement } from "@/lib/stockMovement";
 import { StockMovementPriceAuditPanel } from "@/components/stock/StockMovementPriceAuditPanel";
 
 const MOVEMENT_TYPE_FILTERS = ["ALL", "IN", "OUT", "OUT_RETURN"] as const;
@@ -69,8 +71,8 @@ interface ProductMovementHistoryProps {
 
 export function ProductMovementHistory({ productId }: ProductMovementHistoryProps) {
   const { t } = useTranslation();
-  const { isAdmin, isSuperAdmin } = useAuth();
-  const canManageBuyPrice = isAdmin || isSuperAdmin;
+  const { hasStoreOperatorAccess } = useAuth();
+  const canManageStockEdits = hasStoreOperatorAccess;
   const { toasts, showToast, dismiss } = usePosToast();
   const [page, setPage] = useUrlPage();
   const [limit, setLimit] = useUrlLimit(PAGE_SIZE.stock, PAGE_SIZE_OPTIONS.stock);
@@ -88,6 +90,9 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
     movement: StockMovement;
     mode: "add" | "edit";
   } | null>(null);
+  const [manualOutDialog, setManualOutDialog] = useState<StockMovement | null>(
+    null,
+  );
   const [auditMovementId, setAuditMovementId] = useState<string | null>(null);
 
   const missingPriceActive = missingFilter === "MISSING_BUY_PRICE";
@@ -109,7 +114,7 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
   const rows = query.data?.items ?? [];
   const totalPages = query.data?.meta.totalPages ?? 1;
   const showActionsColumn =
-    canManageBuyPrice || rows.some((row) => priceAuditCount(row) > 0);
+    canManageStockEdits || rows.some((row) => priceAuditCount(row) > 0);
 
   return (
     <section className="space-y-4">
@@ -152,9 +157,10 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
                 key={row.id}
                 row={row}
                 t={t}
-                isAdmin={canManageBuyPrice}
+                isAdmin={canManageStockEdits}
                 onAddPrice={() => setBuyPriceDialog({ movement: row, mode: "add" })}
                 onEditPrice={() => setBuyPriceDialog({ movement: row, mode: "edit" })}
+                onEditManualOut={() => setManualOutDialog(row)}
                 onShowAudit={() => setAuditMovementId(row.id)}
               />
             ))}
@@ -183,10 +189,11 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
                     key={row.id}
                     row={row}
                     t={t}
-                    isAdmin={canManageBuyPrice}
+                    isAdmin={canManageStockEdits}
                     showActionsColumn={showActionsColumn}
                     onAddPrice={() => setBuyPriceDialog({ movement: row, mode: "add" })}
                     onEditPrice={() => setBuyPriceDialog({ movement: row, mode: "edit" })}
+                    onEditManualOut={() => setManualOutDialog(row)}
                     onShowAudit={() => setAuditMovementId(row.id)}
                   />
                 ))}
@@ -205,6 +212,27 @@ export function ProductMovementHistory({ productId }: ProductMovementHistoryProp
         onPageChange={setPage}
         onPageSizeChange={setLimit}
       />
+
+      {manualOutDialog && (
+        <StockManualOutAdjustmentDialog
+          movement={manualOutDialog}
+          onClose={() => setManualOutDialog(null)}
+          onSuccess={(summary) => {
+            if (summary.orderItemsUpdated > 0) {
+              showToast(
+                "success",
+                t("pos.stock.buyPriceRecalcSummary", {
+                  count: summary.orderItemsUpdated,
+                  oldTotal: formatMoney(summary.oldTotalCost),
+                  newTotal: formatMoney(summary.newTotalCost),
+                }),
+              );
+            } else {
+              showToast("success", t("pos.stock.manualOutSaved"));
+            }
+          }}
+        />
+      )}
 
       {buyPriceDialog && (
         <StockMovementBuyPriceDialog
@@ -242,6 +270,7 @@ function MovementActions({
   isAdmin,
   onAddPrice,
   onEditPrice,
+  onEditManualOut,
   onShowAudit,
 }: {
   row: StockMovement;
@@ -249,10 +278,12 @@ function MovementActions({
   isAdmin: boolean;
   onAddPrice: () => void;
   onEditPrice: () => void;
+  onEditManualOut: () => void;
   onShowAudit: () => void;
 }) {
   const audits = priceAuditCount(row);
   const inRow = row.type === "IN";
+  const manualOut = isManualStockOutMovement(row.type, row.note);
 
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -288,6 +319,19 @@ function MovementActions({
           <span className="sr-only">{t("pos.stock.buyPriceEditAction")}</span>
         </Button>
       ) : null}
+      {isAdmin && manualOut ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="h-8 w-8 p-0"
+          title={t("pos.stock.manualOutEditAction")}
+          onClick={onEditManualOut}
+        >
+          <Pencil className="size-4" aria-hidden />
+          <span className="sr-only">{t("pos.stock.manualOutEditAction")}</span>
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -298,6 +342,7 @@ function MovementCard({
   isAdmin,
   onAddPrice,
   onEditPrice,
+  onEditManualOut,
   onShowAudit,
 }: {
   row: StockMovement;
@@ -305,6 +350,7 @@ function MovementCard({
   isAdmin: boolean;
   onAddPrice: () => void;
   onEditPrice: () => void;
+  onEditManualOut: () => void;
   onShowAudit: () => void;
 }) {
   return (
@@ -342,6 +388,7 @@ function MovementCard({
             isAdmin={isAdmin}
             onAddPrice={onAddPrice}
             onEditPrice={onEditPrice}
+            onEditManualOut={onEditManualOut}
             onShowAudit={onShowAudit}
           />
         ) : undefined
@@ -357,6 +404,7 @@ function MovementTableRow({
   showActionsColumn,
   onAddPrice,
   onEditPrice,
+  onEditManualOut,
   onShowAudit,
 }: {
   row: StockMovement;
@@ -365,6 +413,7 @@ function MovementTableRow({
   showActionsColumn: boolean;
   onAddPrice: () => void;
   onEditPrice: () => void;
+  onEditManualOut: () => void;
   onShowAudit: () => void;
 }) {
   return (
@@ -400,6 +449,7 @@ function MovementTableRow({
             isAdmin={isAdmin}
             onAddPrice={onAddPrice}
             onEditPrice={onEditPrice}
+            onEditManualOut={onEditManualOut}
             onShowAudit={onShowAudit}
           />
         </PosTableCell>

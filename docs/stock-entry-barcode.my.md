@@ -28,4 +28,6 @@ Stock စာရင်း၏ Restock ခလုတ် သို့မဟုတ် 
 - `RestockModal` သည် ရွေးထားသော product ၏ `code` နှင့် `barcode` ကို state တွင် သိမ်းသည်။ Row ကို `key={productId}` ဖြင့် ထားသဖြင့် product ပြောင်းတိုင်း mode သည် Barcode သို့ ပြန်သွားသည်။
 - Copy အတွက် `navigator.clipboard.writeText` ကို သုံးပြီး မအောင်မြင်ပါက error မတက်စေဘဲ တန်ဖိုးကို ဆက်ပြထားသည်။
 - Stock movement submit payload နှင့် backend ခေါ်ဆိုမှုများ မပြောင်းပါ။
-- i18n key များ: `pos.stock.identifier.barcode`, `pos.stock.identifier.code`, `pos.stock.identifier.copy`, `pos.stock.identifier.copied`, `pos.stock.identifier.noBarcode`, `pos.stock.identifier.toggleLabel` (en / my)။
+- i18n key များ: `pos.stock.identifier.barcode`, `pos.stock.identifier.code`, `pos.stock.identifier.name`, `pos.stock.identifier.copy`, `pos.stock.identifier.copied`, `pos.stock.identifier.noBarcode`, `pos.stock.identifier.toggleLabel` (en / my)။ Dropdown အစဉ်: Barcode → Code → Name (default Barcode)။
+
+Stock movement history တွင် owner/admin/super_admin သည် IN ဝယ်စျေးပြင်ခြင်းနှင့် လက်ဖြင့်ထုတ် OUT ညှိနှိုင်းမှု (`StockManualOutAdjustmentDialog`) ကို ပြင်နိုင်သည် — Sale OUT တွင် edit မပြ။

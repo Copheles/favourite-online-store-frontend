@@ -45,3 +45,28 @@ export type StockMovementBuyPriceFormInput = z.input<
 export type StockMovementBuyPriceFormValues = z.output<
   ReturnType<typeof getStockMovementBuyPriceSchema>
 >;
+
+export const getStockMovementManualOutSchema = (t: (key: string) => string) =>
+  z.object({
+    buyPrice: z.union([
+      z.number().min(0, t("pos.validation.minZero")),
+      z.null(),
+    ]),
+    quantity: z.number().int().min(1, t("pos.validation.quantityMin")),
+    purchaseDate: z.string().min(1, t("pos.validation.dateRequired")),
+    note: z
+      .string()
+      .trim()
+      .max(1000, t("pos.validation.max255"))
+      .optional()
+      .or(z.literal("")),
+    reason: z.string().max(255, t("pos.validation.max255")).optional().or(z.literal("")),
+  });
+
+export type StockMovementManualOutFormInput = z.input<
+  ReturnType<typeof getStockMovementManualOutSchema>
+>;
+
+export type StockMovementManualOutFormValues = z.output<
+  ReturnType<typeof getStockMovementManualOutSchema>
+>;

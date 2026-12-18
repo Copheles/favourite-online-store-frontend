@@ -5,17 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-type IdentifierMode = "barcode" | "code";
+type IdentifierMode = "barcode" | "code" | "name";
 
 interface ProductIdentifierCopyRowProps {
   code: string;
   barcode: string | null;
+  name: string;
 }
 
 const COPIED_RESET_MS = 1500;
 
 function isIdentifierMode(value: string): value is IdentifierMode {
-  return value === "barcode" || value === "code";
+  return value === "barcode" || value === "code" || value === "name";
 }
 
 /**
@@ -25,6 +26,7 @@ function isIdentifierMode(value: string): value is IdentifierMode {
 export function ProductIdentifierCopyRow({
   code,
   barcode,
+  name,
 }: ProductIdentifierCopyRowProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<IdentifierMode>("barcode");
@@ -41,9 +43,15 @@ export function ProductIdentifierCopyRow({
 
   const trimmedBarcode = barcode?.trim() ?? "";
   const hasBarcode = trimmedBarcode.length > 0;
-  const displayedValue = mode === "barcode" ? trimmedBarcode : code;
+  const displayedValue =
+    mode === "barcode"
+      ? trimmedBarcode
+      : mode === "code"
+        ? code
+        : name.trim();
   const canCopy = displayedValue.length > 0;
   const showNoBarcode = mode === "barcode" && !hasBarcode;
+  const showName = mode === "name";
 
   function handleModeChange(event: ChangeEvent<HTMLSelectElement>) {
     const next = event.target.value;
@@ -75,7 +83,11 @@ export function ProductIdentifierCopyRow({
       <div
         className={cn(
           "flex h-10 min-w-0 flex-1 basis-full items-center rounded-lg border border-input bg-muted/40 px-3 text-sm shadow-xs sm:basis-auto",
-          showNoBarcode ? "italic text-muted-foreground" : "font-mono text-foreground",
+          showNoBarcode
+            ? "italic text-muted-foreground"
+            : showName
+              ? "text-foreground"
+              : "font-mono text-foreground",
         )}
         aria-live="polite"
       >
@@ -103,6 +115,7 @@ export function ProductIdentifierCopyRow({
         >
           <option value="barcode">{t("pos.stock.identifier.barcode")}</option>
           <option value="code">{t("pos.stock.identifier.code")}</option>
+          <option value="name">{t("pos.stock.identifier.name")}</option>
         </Select>
       </div>
     </div>

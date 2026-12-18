@@ -477,6 +477,7 @@
       "identifier": {
         "barcode": "Barcode",
         "code": "Code",
+        "name": "Name",
         "copy": "Copy",
         "copied": "Copied",
         "noBarcode": "No barcode",
@@ -507,7 +508,14 @@
       "buyPriceAuditTitle": "Buy price history",
       "buyPriceAuditEmpty": "No price changes recorded.",
       "buyPriceAuditAdded": "— → {{price}} MMK",
-      "buyPriceAuditChanged": "{{from}} → {{to}} MMK"
+      "buyPriceAuditChanged": "{{from}} → {{to}} MMK",
+      "manualOutEditTitle": "Edit stock-out adjustment",
+      "manualOutEditAction": "Edit adjustment",
+      "manualOutReview": "Review",
+      "manualOutConfirmTitle": "Save adjustment?",
+      "manualOutConfirmBody": "Quantity changes recalculate FIFO sale costs. Buy price changes are audited only and do not become FIFO layers.",
+      "manualOutConfirmSave": "Save adjustment",
+      "manualOutSaved": "Stock-out adjustment saved."
     },
     "products": {
       "description": "Manage catalog items, prices, and product information.",

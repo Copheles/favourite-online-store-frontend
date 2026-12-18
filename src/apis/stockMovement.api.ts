@@ -126,3 +126,22 @@ export async function patchStockMovementBuyPrice(
   );
   return data;
 }
+
+export interface UpdateManualStockOutAdjustmentInput {
+  buyPrice: number | null;
+  quantity: number;
+  purchaseDate: string;
+  note?: string | null;
+  reason?: string;
+}
+
+export async function patchManualStockOutAdjustment(
+  movementId: string,
+  input: UpdateManualStockOutAdjustmentInput,
+): Promise<UpdateStockMovementBuyPriceResponse> {
+  const { data } = await axiosClient.patch<UpdateStockMovementBuyPriceResponse>(
+    `/api/stock-movements/${movementId}/manual-out-adjustment`,
+    input,
+  );
+  return data;
+}

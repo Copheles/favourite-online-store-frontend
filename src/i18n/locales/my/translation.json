@@ -477,6 +477,7 @@
       "identifier": {
         "barcode": "Barcode",
         "code": "Code",
+        "name": "အမည်",
         "copy": "Copy",
         "copied": "Copy လုပ်ပြီး",
         "noBarcode": "Barcode မရှိပါ",
@@ -507,7 +508,14 @@
       "buyPriceAuditTitle": "ဝယ်စျေး မှတ်တမ်း",
       "buyPriceAuditEmpty": "စျေးပြင်မှု မှတ်တမ်း မရှိသေး။",
       "buyPriceAuditAdded": "— → {{price}} ကျပ်",
-      "buyPriceAuditChanged": "{{from}} → {{to}} ကျပ်"
+      "buyPriceAuditChanged": "{{from}} → {{to}} ကျပ်",
+      "manualOutEditTitle": "စတော့ထုတ် ညှိနှိုင်းမှု ပြင်ရန်",
+      "manualOutEditAction": "ညှိနှိုင်းမှု ပြင်ရန်",
+      "manualOutReview": "စစ်ဆေးရန်",
+      "manualOutConfirmTitle": "ညှိနှိုင်းမှု သိမ်းမလား?",
+      "manualOutConfirmBody": "အရေအတွက် ပြောင်းပါက FIFO ရောင်း ကုန်ကျစရိတ် ပြန်တွက်သည်။ ဝယ်စျေး ပြောင်းခြင်းကို audit သာလုပ်ပြီး FIFO အလွှာ မဖြစ်ပါ။",
+      "manualOutConfirmSave": "ညှိနှိုင်းမှု သိမ်းမည်",
+      "manualOutSaved": "စတော့ထုတ် ညှိနှိုင်းမှု သိမ်းပြီးပါပြီ။"
     },
     "products": {
       "description": "Manage catalog items, prices, and product information.",
