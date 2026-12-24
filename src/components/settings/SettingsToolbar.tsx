@@ -20,6 +20,8 @@ function getRoleLabel(
       return t("pos.settings.roles.superAdmin");
     case "owner":
       return t("pos.settings.roles.owner");
+    case "co_owner":
+      return t("pos.settings.roles.coOwner");
     case "admin":
       return t("pos.settings.roles.admin");
     case "staff":

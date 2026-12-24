@@ -1,4 +1,10 @@
-export type Role = "super_admin" | "owner" | "admin" | "staff" | "monitor";
+export type Role =
+  | "super_admin"
+  | "owner"
+  | "co_owner"
+  | "admin"
+  | "staff"
+  | "monitor";
 
 export interface Branch {
   id: string;
@@ -44,9 +50,24 @@ export interface ApiError {
   errors?: FieldErrors;
 }
 
+export function isOwnerRole(role?: Role | string | null): boolean {
+  return role?.toLowerCase() === "owner";
+}
+
+export function isCoOwnerRole(role?: Role | string | null): boolean {
+  return role?.toLowerCase() === "co_owner";
+}
+
+export function isOwnerOrCoOwnerRole(role?: Role | string | null): boolean {
+  const normalized = role?.toLowerCase();
+  return normalized === "owner" || normalized === "co_owner";
+}
+
 export function isBusinessAdminRole(role?: Role | string | null): boolean {
   const normalized = role?.toLowerCase();
-  return normalized === "owner" || normalized === "admin";
+  return (
+    normalized === "owner" || normalized === "co_owner" || normalized === "admin"
+  );
 }
 
 /** POS, settings, branch switch — excludes user-management (super_admin only). */
@@ -55,6 +76,7 @@ export function hasStoreOperatorAccessRole(role?: Role | string | null): boolean
   return (
     normalized === "super_admin" ||
     normalized === "owner" ||
+    normalized === "co_owner" ||
     normalized === "admin"
   );
 }

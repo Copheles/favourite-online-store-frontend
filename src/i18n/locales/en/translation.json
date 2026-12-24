@@ -159,6 +159,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "roleOwner": "Owner",
+      "roleCoOwner": "Co-owner",
       "roleAdmin": "Admin",
       "roleStaff": "Staff",
       "roleMonitor": "Monitor",
@@ -721,6 +722,7 @@
       "roles": {
         "superAdmin": "Super Admin",
         "owner": "Owner",
+        "coOwner": "Co-owner",
         "admin": "Admin",
         "staff": "Staff",
         "monitor": "Monitor"

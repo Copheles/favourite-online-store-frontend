@@ -159,6 +159,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "roleOwner": "Owner",
+      "roleCoOwner": "တွဲဖက်ပိုင်ရှင်",
       "roleAdmin": "Admin",
       "roleStaff": "Staff",
       "roleMonitor": "Monitor",
@@ -721,6 +722,7 @@
       "roles": {
         "superAdmin": "Super Admin",
         "owner": "Owner",
+        "coOwner": "တွဲဖက်ပိုင်ရှင်",
         "admin": "Admin",
         "staff": "Staff",
         "monitor": "Monitor"

@@ -1,7 +1,12 @@
 import { axiosClient } from "@/lib/axios";
 import type { Branch } from "@/types/auth";
 
-export type ManagedUserRole = "owner" | "admin" | "staff" | "monitor";
+export type ManagedUserRole =
+  | "owner"
+  | "co_owner"
+  | "admin"
+  | "staff"
+  | "monitor";
 
 export interface ManagedUser {
   id: string;

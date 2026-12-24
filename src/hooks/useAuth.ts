@@ -3,6 +3,7 @@ import { useAppSelector } from "@/redux/hooks";
 import {
   isBusinessAdminRole,
   isMonitorRole,
+  isOwnerRole,
   isSuperAdminRole,
   hasStoreOperatorAccessRole,
   canPerformWrites,
@@ -20,7 +21,7 @@ export function useAuth() {
       isAuthenticated,
       loggingOut,
       isSuperAdmin: isSuperAdminRole(user?.role),
-      isOwner: role === "owner",
+      isOwner: isOwnerRole(user?.role),
       isAdmin: role === "admin",
       isBusinessAdmin: isBusinessAdminRole(user?.role),
       hasStoreOperatorAccess: hasStoreOperatorAccessRole(user?.role),

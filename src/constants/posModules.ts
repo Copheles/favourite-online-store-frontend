@@ -37,7 +37,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-blue-50 dark:bg-blue-950/30",
     iconColor: "text-blue-600 dark:text-blue-400",
     bubbleColor: "bg-blue-400/10 dark:bg-blue-400/15",
-    roles: ["owner", "admin", "staff"],
+    roles: ["owner", "co_owner", "admin", "staff"],
   },
   {
     id: "currentOrder",
@@ -47,7 +47,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-indigo-50 dark:bg-indigo-950/30",
     iconColor: "text-indigo-600 dark:text-indigo-400",
     bubbleColor: "bg-indigo-400/10 dark:bg-indigo-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "saleReport",
@@ -57,7 +57,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-emerald-50 dark:bg-emerald-950/30",
     iconColor: "text-emerald-600 dark:text-emerald-400",
     bubbleColor: "bg-emerald-400/10 dark:bg-emerald-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "stockList",
@@ -67,7 +67,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-orange-50 dark:bg-orange-950/30",
     iconColor: "text-orange-600 dark:text-orange-400",
     bubbleColor: "bg-orange-400/10 dark:bg-orange-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "categories",
@@ -77,7 +77,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-teal-50 dark:bg-teal-950/30",
     iconColor: "text-teal-600 dark:text-teal-400",
     bubbleColor: "bg-teal-400/10 dark:bg-teal-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "expenses",
@@ -87,7 +87,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-rose-50 dark:bg-rose-950/30",
     iconColor: "text-rose-600 dark:text-rose-400",
     bubbleColor: "bg-rose-400/10 dark:bg-rose-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "orderHistory",
@@ -97,7 +97,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-violet-50 dark:bg-violet-950/30",
     iconColor: "text-violet-600 dark:text-violet-400",
     bubbleColor: "bg-violet-400/10 dark:bg-violet-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "member",
@@ -107,7 +107,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-cyan-50 dark:bg-cyan-950/30",
     iconColor: "text-cyan-600 dark:text-cyan-400",
     bubbleColor: "bg-cyan-400/10 dark:bg-cyan-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "outstanding",
@@ -117,7 +117,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-red-50 dark:bg-red-950/30",
     iconColor: "text-red-600 dark:text-red-400",
     bubbleColor: "bg-red-400/10 dark:bg-red-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "summaryReport",
@@ -127,7 +127,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-slate-100 dark:bg-slate-800/40",
     iconColor: "text-slate-600 dark:text-slate-400",
     bubbleColor: "bg-slate-400/10 dark:bg-slate-400/15",
-    roles: ["owner", "admin", "staff", "monitor"],
+    roles: ["owner", "co_owner", "admin", "staff", "monitor"],
   },
   {
     id: "ownerIntegration",

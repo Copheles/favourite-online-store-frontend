@@ -47,14 +47,28 @@ import type {
   ManagedUserSession,
 } from "@/apis/userManagement.api";
 
-const ROLE_FILTERS: ManagedUserRoleFilter[] = ["ALL", "owner", "admin", "staff", "monitor"];
-const ROLE_OPTIONS: ManagedUserRole[] = ["owner", "admin", "staff", "monitor"];
+const ROLE_FILTERS: ManagedUserRoleFilter[] = [
+  "ALL",
+  "owner",
+  "co_owner",
+  "admin",
+  "staff",
+  "monitor",
+];
+const ROLE_OPTIONS: ManagedUserRole[] = [
+  "owner",
+  "co_owner",
+  "admin",
+  "staff",
+  "monitor",
+];
 
 function managedUserRoleLabel(
   role: ManagedUserRole,
   t: (key: string) => string,
 ): string {
   if (role === "owner") return t("pos.users.roleOwner");
+  if (role === "co_owner") return t("pos.users.roleCoOwner");
   if (role === "admin") return t("pos.users.roleAdmin");
   if (role === "monitor") return t("pos.users.roleMonitor");
   return t("pos.users.roleStaff");
@@ -73,7 +87,9 @@ function RoleBadge({ role }: { role: ManagedUserRole }) {
   const className =
     role === "owner"
       ? "inline-flex rounded-full bg-fuchsia-100 px-2 py-0.5 text-xs font-semibold text-fuchsia-700 dark:bg-fuchsia-950/40 dark:text-fuchsia-300"
-      : role === "admin"
+      : role === "co_owner"
+        ? "inline-flex rounded-full bg-pink-100 px-2 py-0.5 text-xs font-semibold text-pink-800 dark:bg-pink-950/40 dark:text-pink-300"
+        : role === "admin"
         ? "inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300"
         : role === "monitor"
           ? "inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
@@ -82,11 +98,13 @@ function RoleBadge({ role }: { role: ManagedUserRole }) {
   const label =
     role === "owner"
       ? t("pos.users.roleOwner")
-      : role === "admin"
-        ? t("pos.users.roleAdmin")
-        : role === "monitor"
-          ? t("pos.users.roleMonitor")
-          : t("pos.users.roleStaff");
+      : role === "co_owner"
+        ? t("pos.users.roleCoOwner")
+        : role === "admin"
+          ? t("pos.users.roleAdmin")
+          : role === "monitor"
+            ? t("pos.users.roleMonitor")
+            : t("pos.users.roleStaff");
 
   return <span className={className}>{label}</span>;
 }
@@ -100,7 +118,7 @@ function getCreateUserSchema(t: (key: string) => string) {
       .optional()
       .or(z.literal("")),
     initialPassword: z.string().min(8, t("pos.validation.passwordMin")),
-    role: z.enum(["owner", "admin", "staff", "monitor"]),
+    role: z.enum(["owner", "co_owner", "admin", "staff", "monitor"]),
     defaultBranchId: z.string().min(1, t("pos.validation.branchRequired")),
     maxAllowedDevices: z.number().int().min(1).max(10),
   });
@@ -116,7 +134,7 @@ const editUserSchema = (t: (key: string) => string) =>
       .max(64, t("pos.validation.max64"))
       .optional()
       .or(z.literal("")),
-    role: z.enum(["owner", "admin", "staff", "monitor"]),
+    role: z.enum(["owner", "co_owner", "admin", "staff", "monitor"]),
     defaultBranchId: z.string().min(1, t("pos.validation.branchRequired")),
     maxAllowedDevices: z.number().int().min(1).max(10),
     isActive: z.enum(["true", "false"]),
@@ -184,6 +202,7 @@ export function UserManagementPage() {
             getLabel={(value) => {
               if (value === "ALL") return t("pos.filters.contact.ALL");
               if (value === "owner") return t("pos.users.roleOwner");
+              if (value === "co_owner") return t("pos.users.roleCoOwner");
               if (value === "admin") return t("pos.users.roleAdmin");
               if (value === "monitor") return t("pos.users.roleMonitor");
               return t("pos.users.roleStaff");

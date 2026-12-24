@@ -4,7 +4,7 @@ import { isSuperAdminRole, type Role } from "@/types/auth";
 /**
  * Module visibility:
  * - super_admin: all tiles including User/Branch management.
- * - owner | admin | staff | monitor: business modules only (no super_admin-only tiles).
+ * - owner | co_owner | admin | staff | monitor: business modules only (no super_admin-only tiles).
  * - monitor: same as above except Sale (/sale) is excluded from posModules roles.
  */
 export function getVisiblePosModules(role: Role | undefined): PosModule[] {
