@@ -1,6 +1,14 @@
 import { posModules, type PosModule } from "@/constants/posModules";
 import { isSuperAdminRole, type Role } from "@/types/auth";
 
+function isSuperAdminOnlyModule(module: PosModule): boolean {
+  const roles = module.roles;
+  return (
+    roles?.includes("super_admin") === true &&
+    !roles.some((entry) => entry !== "super_admin")
+  );
+}
+
 /**
  * Module visibility:
  * - super_admin: all tiles including User/Branch management.
@@ -14,7 +22,7 @@ export function getVisiblePosModules(role: Role | undefined): PosModule[] {
 
   return posModules.filter(
     (module) =>
-      !module.roles?.includes("super_admin") &&
+      !isSuperAdminOnlyModule(module) &&
       (!module.roles || module.roles.includes(role ?? "staff")),
   );
 }

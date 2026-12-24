@@ -34,14 +34,14 @@ export function SuperAdminRoute() {
 }
 
 export function OwnerRoute() {
-  const { isAuthenticated, isOwner } = useAuth();
+  const { isAuthenticated, isOwner, isSuperAdmin } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (!isOwner) {
+  if (!isOwner && !isSuperAdmin) {
     return <Navigate to="/dashboard" replace />;
   }
 

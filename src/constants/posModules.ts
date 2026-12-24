@@ -137,7 +137,7 @@ export const posModules: PosModule[] = [
     iconBg: "bg-teal-50 dark:bg-teal-950/30",
     iconColor: "text-teal-600 dark:text-teal-400",
     bubbleColor: "bg-teal-400/10 dark:bg-teal-400/15",
-    roles: ["owner"],
+    roles: ["owner", "super_admin"],
   },
   {
     id: "userManagement",

@@ -99,3 +99,7 @@ export function canPerformWrites(role?: Role | string | null): boolean {
 export function isSuperAdminRole(role?: Role | string | null): boolean {
   return role?.toLowerCase() === "super_admin";
 }
+
+export function canAccessOwnerIntegrationRole(role?: Role | string | null): boolean {
+  return isOwnerRole(role) || isSuperAdminRole(role);
+}

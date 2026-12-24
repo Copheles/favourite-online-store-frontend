@@ -1,13 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Copy, KeyRound, RefreshCcw } from "lucide-react";
 
 import {
   getOwnerIntegrationKeyMeta,
+  listOwnerIntegrationOwners,
   regenerateOwnerIntegrationKey,
 } from "@/apis/ownerIntegration.api";
 import { getAccessibleBranches } from "@/apis/auth.api";
+import { Select } from "@/components/ui/select";
+import { useAuth } from "@/hooks/useAuth";
 import { OwnerIntegrationTutorial } from "@/components/owner-integration/OwnerIntegrationTutorial";
 import { ApiErrorAlert } from "@/components/forms/ApiErrorAlert";
 import { PageHeader } from "@/components/shared/PageStates";
@@ -33,16 +36,54 @@ function buildCurl(urlPathAndQuery: string): string {
   return `curl -X GET "${base}${urlPathAndQuery}" \\\n  -H "x-api-key: pos_owner_xxxxxxxxxxxxxxxx" \\\n  -H "Content-Type: application/json"`;
 }
 
+function formatOwnerAccountLabel(
+  owner: { username: string; name: string | null },
+): string {
+  const name = owner.name?.trim();
+  if (name) return `${name} (${owner.username})`;
+  return owner.username;
+}
+
 export function OwnerIntegrationPage() {
   const { t } = useTranslation();
+  const { isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<OwnerIntegrationTab>("apiKey");
   const [revealedApiKey, setRevealedApiKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string | null>(null);
+
+  const ownersQuery = useQuery({
+    queryKey: ["owner-integration", "owners"],
+    queryFn: listOwnerIntegrationOwners,
+    enabled: isSuperAdmin,
+  });
+
+  const ownerAccounts = ownersQuery.data?.items ?? [];
+  const hasNoActiveOwner =
+    isSuperAdmin && ownersQuery.isSuccess && ownerAccounts.length === 0;
+
+  useEffect(() => {
+    if (!isSuperAdmin || !ownersQuery.data) return;
+    const items = ownersQuery.data.items;
+    if (items.length === 0) {
+      setSelectedOwnerId(null);
+      return;
+    }
+    setSelectedOwnerId((prev) => {
+      if (prev && items.some((item) => item.id === prev)) return prev;
+      return items[0]!.id;
+    });
+  }, [isSuperAdmin, ownersQuery.data]);
+
+  const integrationOwnerId = isSuperAdmin ? selectedOwnerId : undefined;
+  const keyQueryEnabled = !isSuperAdmin || selectedOwnerId !== null;
 
   const keyMetaQuery = useQuery({
-    queryKey: ["owner-integration", "key-meta"],
-    queryFn: getOwnerIntegrationKeyMeta,
+    queryKey: ["owner-integration", "key-meta", integrationOwnerId ?? "self"],
+    queryFn: () =>
+      getOwnerIntegrationKeyMeta(integrationOwnerId ?? undefined),
+    enabled: keyQueryEnabled,
   });
 
   const branchesQuery = useQuery({
@@ -51,11 +92,15 @@ export function OwnerIntegrationPage() {
   });
 
   const regenerateMutation = useMutation({
-    mutationFn: regenerateOwnerIntegrationKey,
+    mutationFn: () =>
+      regenerateOwnerIntegrationKey(integrationOwnerId ?? undefined),
     onSuccess: (result) => {
       setRevealedApiKey(result.apiKey);
       setCopied(false);
-      queryClient.setQueryData(["owner-integration", "key-meta"], result.meta);
+      queryClient.setQueryData(
+        ["owner-integration", "key-meta", integrationOwnerId ?? "self"],
+        result.meta,
+      );
     },
   });
 
@@ -139,6 +184,41 @@ export function OwnerIntegrationPage() {
       <div className="space-y-5">
         {activeTab === "apiKey" && (
         <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
+          {isSuperAdmin && ownerAccounts.length > 1 && (
+            <div className="mb-4 max-w-md">
+              <label
+                htmlFor="owner-integration-owner-account"
+                className="text-xs font-medium text-muted-foreground"
+              >
+                {t("pos.ownerIntegration.ownerAccountLabel")}
+              </label>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t("pos.ownerIntegration.selectOwnerAccount")}
+              </p>
+              <Select
+                id="owner-integration-owner-account"
+                className="mt-2 h-10 w-full"
+                value={selectedOwnerId ?? ""}
+                onChange={(event) => setSelectedOwnerId(event.target.value)}
+              >
+                {ownerAccounts.map((owner) => (
+                  <option key={owner.id} value={owner.id}>
+                    {formatOwnerAccountLabel(owner)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
+          {hasNoActiveOwner && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-amber-300/40 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/30 dark:bg-amber-950/20 dark:text-amber-100"
+            >
+              {t("pos.ownerIntegration.noActiveOwner")}
+            </div>
+          )}
+
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-base font-semibold text-card-foreground">
@@ -188,7 +268,7 @@ export function OwnerIntegrationPage() {
             <Button
               type="button"
               onClick={regenerate}
-              disabled={regenerateMutation.isPending}
+              disabled={regenerateMutation.isPending || hasNoActiveOwner}
             >
               <RefreshCcw className="mr-2 size-4" />
               {t("pos.ownerIntegration.regenerate")}
