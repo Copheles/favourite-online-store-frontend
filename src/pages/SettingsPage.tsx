@@ -39,6 +39,7 @@ import {
   getPointsSettingsSchema,
   getReceiptPaperSchema,
   getShopSettingsSchema,
+  RECEIPT_PRINT_SCALE_PRESETS,
   RECEIPT_PAPER_WIDTH_PRESETS,
   type PasswordFormValues,
   type PointsSettingsFormValues,
@@ -203,18 +204,26 @@ function LocalDeviceSettingsSection({
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const [savedLocally, setSavedLocally] = useState(false);
-  const { setting, fontSize, paperWidthMm, shopDefaultWidthMm, save, reset } =
-    useReceiptPrintSettings();
+  const {
+    setting,
+    fontSize,
+    scalePercent,
+    paperWidthMm,
+    shopDefaultWidthMm,
+    save,
+    reset,
+  } = useReceiptPrintSettings();
 
   const schema = useMemo(() => getReceiptPaperSchema(t), [t]);
 
   const form = useForm<ReceiptPaperFormValues>({
     resolver: zodResolver(schema),
-    values: settingToFormValues(setting, fontSize),
+    values: settingToFormValues(setting, fontSize, scalePercent),
   });
 
   const mode = form.watch("mode");
   const watchedFontSize = form.watch("fontSize");
+  const watchedScalePercent = form.watch("scalePercent");
   const watchedCustomWidth = form.watch("customWidthMm");
   const previewPaperWidthMm = useMemo(
     () =>
@@ -223,10 +232,11 @@ function LocalDeviceSettingsSection({
           mode,
           customWidthMm: watchedCustomWidth,
           fontSize: watchedFontSize,
+          scalePercent: watchedScalePercent,
         }),
         shopDefaultWidthMm,
       ),
-    [mode, watchedCustomWidth, watchedFontSize, shopDefaultWidthMm],
+    [mode, watchedCustomWidth, watchedFontSize, watchedScalePercent, shopDefaultWidthMm],
   );
   const previewIsA4 = mode === "a4";
 
@@ -276,6 +286,7 @@ function LocalDeviceSettingsSection({
             save({
               paper: formValuesToSetting(values),
               fontSize: values.fontSize,
+              scalePercent: values.scalePercent,
             });
             setSavedLocally(true);
           })}
@@ -293,6 +304,42 @@ function LocalDeviceSettingsSection({
             label={t("pos.settings.receiptFontSize")}
             options={fontSizeOptions}
           />
+          <div className="space-y-2">
+            <p className="text-sm font-medium leading-none">
+              {t("pos.settings.receiptPrintScale")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {RECEIPT_PRINT_SCALE_PRESETS.map((preset) => (
+                <Button
+                  key={preset}
+                  type="button"
+                  size="sm"
+                  variant={
+                    watchedScalePercent === preset ? "default" : "outline"
+                  }
+                  onClick={() =>
+                    form.setValue("scalePercent", preset, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                >
+                  {t("pos.settings.receiptPrintScalePreset", {
+                    value: preset,
+                  })}
+                </Button>
+              ))}
+            </div>
+            <FormTextField
+              control={form.control}
+              name="scalePercent"
+              label={t("pos.settings.receiptPrintScaleInput")}
+              type="number"
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("pos.settings.receiptPrintScaleHint")}
+            </p>
+          </div>
           {mode === "custom" && (
             <FormTextField
               control={form.control}
@@ -321,6 +368,7 @@ function LocalDeviceSettingsSection({
                 paperWidthMm: previewPaperWidthMm,
                 isA4: previewIsA4,
                 fontSize: watchedFontSize,
+                scalePercent: watchedScalePercent,
               }}
             />
           </div>

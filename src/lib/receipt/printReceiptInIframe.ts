@@ -1,4 +1,8 @@
 import {
+  clampReceiptScalePercent,
+  DEFAULT_RECEIPT_SCALE_PERCENT,
+} from "@/lib/printSettingsStorage";
+import {
   buildReceiptIframePrintLayoutCss,
   buildReceiptPrintPageCss,
 } from "@/lib/receipt/buildReceiptPrintPageCss";
@@ -22,15 +26,22 @@ export type PrintReceiptInIframeOptions = {
 type ReceiptPrintMeta = {
   paperWidthMm: number;
   isA4: boolean;
+  scalePercent: number;
 };
 
 function readReceiptPrintMeta(root: HTMLElement): ReceiptPrintMeta {
   const paperWidthMm = Number(root.dataset.receiptPaperWidthMm);
   const isA4 = root.dataset.receiptIsA4 === "true";
+  const scaleRaw = root.dataset.receiptScalePercent;
+  const scalePercent =
+    scaleRaw === undefined
+      ? DEFAULT_RECEIPT_SCALE_PERCENT
+      : clampReceiptScalePercent(Number(scaleRaw));
   return {
     paperWidthMm:
       Number.isFinite(paperWidthMm) && paperWidthMm > 0 ? paperWidthMm : 58,
     isA4,
+    scalePercent,
   };
 }
 
@@ -152,6 +163,7 @@ export async function printReceiptInIframe(
   const layoutCss = buildReceiptIframePrintLayoutCss(
     meta.paperWidthMm,
     meta.isA4,
+    meta.scalePercent,
   );
 
   const pageCss = buildReceiptPrintPageCss({

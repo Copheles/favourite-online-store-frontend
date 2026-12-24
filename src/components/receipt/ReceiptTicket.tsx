@@ -26,6 +26,7 @@ type ReceiptTicketProps = {
     paperWidthMm?: number;
     isA4?: boolean;
     fontSize?: ReceiptFontSize;
+    scalePercent?: number;
   };
 };
 
@@ -61,6 +62,7 @@ export function ReceiptTicket({
   const paperWidthMm = printOverride?.paperWidthMm ?? stored.paperWidthMm;
   const isA4 = printOverride?.isA4 ?? stored.isA4;
   const fontSize = printOverride?.fontSize ?? stored.fontSize;
+  const scalePercent = printOverride?.scalePercent ?? stored.scalePercent;
   const printTime = useMemo(
     () => new Date(),
     [receipt.invoiceNumber, receipt.orderNumber, receipt.orderId],
@@ -313,6 +315,7 @@ export function ReceiptTicket({
       style={receiptStyle}
       data-receipt-paper-width-mm={paperWidthMm}
       data-receipt-is-a4={isA4 ? "true" : "false"}
+      data-receipt-scale-percent={scalePercent}
     >
       {body}
     </div>

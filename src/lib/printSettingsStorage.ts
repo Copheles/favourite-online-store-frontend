@@ -18,6 +18,9 @@ export const RECEIPT_FONT_SIZES: ReceiptFontSize[] = [
 
 export const DEFAULT_RECEIPT_FONT_SIZE: ReceiptFontSize = "medium";
 
+export const RECEIPT_PRINT_SCALE_LIMITS = { min: 70, max: 110 } as const;
+export const DEFAULT_RECEIPT_SCALE_PERCENT = 100;
+
 export type ReceiptPaperSetting =
   | { kind: "shopDefault" }
   | { kind: "thermal"; widthMm: number }
@@ -30,12 +33,31 @@ export const DEFAULT_RECEIPT_PAPER_SETTING: ReceiptPaperSetting = {
 export type ReceiptPrintPreferences = {
   paper: ReceiptPaperSetting;
   fontSize: ReceiptFontSize;
+  scalePercent: number;
 };
 
 export const DEFAULT_RECEIPT_PRINT_PREFERENCES: ReceiptPrintPreferences = {
   paper: DEFAULT_RECEIPT_PAPER_SETTING,
   fontSize: DEFAULT_RECEIPT_FONT_SIZE,
+  scalePercent: DEFAULT_RECEIPT_SCALE_PERCENT,
 };
+
+export function clampReceiptScalePercent(value: number): number {
+  if (!Number.isFinite(value)) {
+    return DEFAULT_RECEIPT_SCALE_PERCENT;
+  }
+  return Math.min(
+    Math.max(Math.round(value), RECEIPT_PRINT_SCALE_LIMITS.min),
+    RECEIPT_PRINT_SCALE_LIMITS.max,
+  );
+}
+
+function parseScalePercent(raw: unknown): number {
+  if (raw === undefined || raw === null) {
+    return DEFAULT_RECEIPT_SCALE_PERCENT;
+  }
+  return clampReceiptScalePercent(Number(raw));
+}
 
 export function clampThermalWidthMm(value: number): number {
   return Math.min(
@@ -72,18 +94,24 @@ function parseStoredPayload(raw: string): ReceiptPrintPreferences | null {
       const obj = parsed as {
         paper?: unknown;
         fontSize?: unknown;
+        scalePercent?: unknown;
       };
       const paper = parsePaperSetting(obj.paper);
       if (!paper) return null;
       return {
         paper,
         fontSize: parseFontSize(obj.fontSize),
+        scalePercent: parseScalePercent(obj.scalePercent),
       };
     }
 
     const paper = parsePaperSetting(parsed);
     if (!paper) return null;
-    return { paper, fontSize: DEFAULT_RECEIPT_FONT_SIZE };
+    return {
+      paper,
+      fontSize: DEFAULT_RECEIPT_FONT_SIZE,
+      scalePercent: DEFAULT_RECEIPT_SCALE_PERCENT,
+    };
   } catch {
     return null;
   }
@@ -114,6 +142,7 @@ export function saveReceiptPrintPreferences(prefs: ReceiptPrintPreferences) {
           }
         : prefs.paper,
     fontSize: parseFontSize(prefs.fontSize),
+    scalePercent: clampReceiptScalePercent(prefs.scalePercent),
   };
 
   try {

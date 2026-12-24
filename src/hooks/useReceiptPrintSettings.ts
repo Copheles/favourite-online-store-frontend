@@ -37,6 +37,7 @@ export function useReceiptPrintSettings() {
   const shopDefaultWidthMm = settingsQuery.data?.receiptPaperWidthMm;
   const setting = prefs.paper;
   const fontSize = prefs.fontSize;
+  const scalePercent = prefs.scalePercent;
 
   const paperWidthMm = useMemo(
     () => resolvePaperWidthMm(setting, shopDefaultWidthMm),
@@ -51,9 +52,11 @@ export function useReceiptPrintSettings() {
 
   const savePaper = useCallback(
     (paper: ReceiptPaperSetting, nextFontSize?: ReceiptFontSize) => {
+      const current = getStoredReceiptPrintPreferences();
       save({
         paper,
-        fontSize: nextFontSize ?? getStoredReceiptPrintPreferences().fontSize,
+        fontSize: nextFontSize ?? current.fontSize,
+        scalePercent: current.scalePercent,
       });
     },
     [save],
@@ -68,6 +71,7 @@ export function useReceiptPrintSettings() {
   return {
     setting,
     fontSize,
+    scalePercent,
     paperWidthMm,
     isA4: setting.kind === "a4",
     shopDefaultWidthMm,

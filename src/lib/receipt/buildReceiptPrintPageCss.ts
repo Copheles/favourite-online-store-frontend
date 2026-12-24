@@ -44,6 +44,7 @@ export function buildReceiptPrintPageCss(input: ReceiptPrintPageCssInput): strin
 export function buildReceiptIframePrintLayoutCss(
   paperWidthMm: number,
   isA4: boolean,
+  scalePercent = 100,
 ): string {
   // Thermal content is laid out at the printable width, left aligned, so the driver
   // never crops the right-most (Amount) column. `!important` beats the inline
@@ -56,6 +57,15 @@ export function buildReceiptIframePrintLayoutCss(
   const ticketWidthRule = isA4
     ? ""
     : `width: 100%; max-width: ${printable} !important; margin: 0 !important;`;
+
+  const roundedScale = Math.round(scalePercent);
+  const printZoomRule =
+    roundedScale === 100
+      ? ""
+      : `
+  .receipt-print-root {
+    zoom: ${roundedScale}%;
+  }`;
 
   return `
 html, body {
@@ -112,7 +122,7 @@ html, body {
   .receipt-order-note--avoid-break {
     break-inside: avoid;
     page-break-inside: avoid;
-  }
+  }${printZoomRule}
 }
 `;
 }

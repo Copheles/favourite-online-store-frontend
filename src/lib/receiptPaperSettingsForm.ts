@@ -10,6 +10,7 @@ import {
 export function settingToFormValues(
   setting: ReceiptPaperSetting,
   fontSize: ReceiptFontSize,
+  scalePercent: number,
 ): ReceiptPaperFormValues {
   const base = (() => {
     if (setting.kind === "a4") {
@@ -28,7 +29,7 @@ export function settingToFormValues(
     }
     return { mode: "shopDefault" as const, customWidthMm: 80 };
   })();
-  return { ...base, fontSize };
+  return { ...base, fontSize, scalePercent };
 }
 
 export function formValuesToSetting(

@@ -94,4 +94,14 @@ describe("buildReceiptIframePrintLayoutCss", () => {
     assert.match(css, /\.receipt-items tr \{\s*break-inside: avoid/);
     assert.match(css, /\.receipt-print-closing-totals/);
   });
+
+  it("omits zoom when scalePercent is 100", () => {
+    const css = buildReceiptIframePrintLayoutCss(80, false, 100);
+    assert.doesNotMatch(css, /zoom:/);
+  });
+
+  it("emits zoom on receipt-print-root when scalePercent is 90", () => {
+    const css = buildReceiptIframePrintLayoutCss(80, false, 90);
+    assert.match(css, /@media print \{[\s\S]*\.receipt-print-root \{\s*zoom: 90%;\s*\}/);
+  });
 });
