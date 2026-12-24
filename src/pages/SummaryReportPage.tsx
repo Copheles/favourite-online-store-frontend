@@ -18,7 +18,12 @@ import { Input } from "@/components/ui/input";
 import { ErrorState, PageHeader } from "@/components/shared/PageStates";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
 import { StatCard } from "@/components/shared/pos/StatCard";
-import { PosToolbar } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarReset,
+  posFilterControlClassName,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { useUrlStringParam } from "@/hooks/useUrlQuery";
 import { useCashSummary } from "@/hooks/useReports";
@@ -73,7 +78,7 @@ export function SummaryReportPage() {
             control={filterForm.control}
             name="date"
             render={({ field }) => (
-              <FormItem className="max-w-xs">
+              <FormItem className="w-full sm:w-52">
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">
                   {t("pos.reports.date")}
                 </label>
@@ -81,6 +86,7 @@ export function SummaryReportPage() {
                   <Input
                     type="date"
                     {...field}
+                    className={posFilterControlClassName}
                     onChange={(event) => {
                       field.onChange(event);
                       setDate(event.target.value, { resetPage: false });
@@ -91,6 +97,12 @@ export function SummaryReportPage() {
             )}
           />
         </Form>
+        <PosToolbarEnd>
+          <PosToolbarReset
+            disabled={date === defaultDate}
+            onClick={() => setDate(defaultDate, { resetPage: false })}
+          />
+        </PosToolbarEnd>
       </PosToolbar>
 
       {query.isLoading && !data && <TableSkeleton rows={4} cols={2} />}
@@ -267,7 +279,7 @@ function SummaryRow({
       <dd
         className={cn(
           "font-medium tabular-nums text-foreground",
-          negative && "text-rose-600 dark:text-rose-400",
+          negative && "text-destructive",
           medium && "font-semibold",
           strong && "text-lg font-bold text-primary",
         )}
@@ -318,7 +330,7 @@ function PaymentBar({
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
         <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,#2563eb,#3b82f6)]"
+          className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60"
           style={{ width: `${percent}%` }}
         />
       </div>

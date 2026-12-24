@@ -1,22 +1,37 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  FileSpreadsheet,
+  KeyRound,
+  LayoutGrid,
+  LayoutPanelLeft,
+  Palette,
+  Printer,
+  Receipt,
+  SlidersHorizontal,
+  Store,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { ApiErrorAlert } from "@/components/forms/ApiErrorAlert";
 import { FormTextField } from "@/components/forms/FormTextField";
 import { FormTextareaField } from "@/components/forms/FormTextareaField";
 import { FormSelect } from "@/components/forms/FormSelect";
+import { useAppearance } from "@/components/layout/AppearanceProvider";
+import { PageHeader } from "@/components/shared/PageStates";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
-import { SettingsAccordionSection } from "@/components/settings/SettingsAccordionSection";
-import { SettingsToolbar } from "@/components/settings/SettingsToolbar";
 import { ProductExcelPanel } from "@/components/forms/ProductExcelPanel";
+import type { AppLayoutMode } from "@/lib/appearanceStorage";
+import { cn } from "@/lib/utils";
 import { getStoreSettings, updateStoreSettings } from "@/apis/settings.api";
 import { updateCurrentBranchShopInfo } from "@/apis/branch.api";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranch } from "@/hooks/useBranch";
+import { useBranchSwitchDirtyGuard } from "@/hooks/useBranchSwitchDirtyGuard";
 import { useAdminMutations } from "@/hooks/useAdmin";
 import { ReceiptTicket } from "@/components/receipt/ReceiptTicket";
 import { RECEIPT_PREVIEW_SAMPLE } from "@/components/receipt/receiptPreviewSample";
@@ -50,15 +65,31 @@ import {
 
 type SettingsSectionId =
   | "general"
+  | "appearance"
   | "localDevice"
   | "branchReceiptInfo"
   | "shopInfo"
   | "featureControl"
   | "excelImport";
 
+const SECTION_META: Array<{
+  id: SettingsSectionId;
+  icon: React.ComponentType<{ className?: string }>;
+  operatorOnly?: boolean;
+  superAdminOnly?: boolean;
+}> = [
+  { id: "general", icon: KeyRound },
+  { id: "appearance", icon: Palette },
+  { id: "localDevice", icon: Printer, operatorOnly: true },
+  { id: "branchReceiptInfo", icon: Receipt, operatorOnly: true },
+  { id: "shopInfo", icon: Store, operatorOnly: true },
+  { id: "featureControl", icon: SlidersHorizontal, operatorOnly: true },
+  { id: "excelImport", icon: FileSpreadsheet, superAdminOnly: true },
+];
+
 function SuccessNote({ message }: { message: string }) {
   return (
-    <p className="flex items-center gap-2 rounded-lg bg-success px-3 py-2 text-sm font-medium text-success-foreground">
+    <p className="flex items-center gap-2 text-sm font-medium text-success-foreground">
       <CheckCircle2 className="size-4 shrink-0" />
       {message}
     </p>
@@ -66,81 +97,169 @@ function SuccessNote({ message }: { message: string }) {
 }
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   const { hasStoreOperatorAccess, isSuperAdmin } = useAuth();
-  const [openSections, setOpenSections] = useState<
-    Record<SettingsSectionId, boolean>
-  >({
-    general: false,
-    localDevice: false,
-    branchReceiptInfo: false,
-    shopInfo: false,
-    featureControl: false,
-    excelImport: false,
+  const [active, setActive] = useState<SettingsSectionId | null>(null);
+
+  const sections = SECTION_META.filter((section) => {
+    if (section.superAdminOnly) return isSuperAdmin;
+    if (section.operatorOnly) return hasStoreOperatorAccess;
+    return true;
   });
 
-  const setSectionOpen = useCallback((id: SettingsSectionId, open: boolean) => {
-    setOpenSections((prev) => ({ ...prev, [id]: open }));
-  }, []);
-
-  const openSection = useCallback((id: SettingsSectionId) => {
-    setOpenSections((prev) => ({ ...prev, [id]: true }));
-  }, []);
+  function toggleSection(id: SettingsSectionId) {
+    setActive((prev) => (prev === id ? null : id));
+  }
 
   return (
     <PosPageShell>
-      <div className="mx-auto max-w-2xl">
-        <SettingsToolbar
-          showAdminShortcuts={hasStoreOperatorAccess}
-          onOpenDevice={() => openSection("localDevice")}
-          onOpenShop={() => openSection("shopInfo")}
+      <div className="mx-auto w-full max-w-3xl space-y-6 xl:max-w-4xl">
+        <PageHeader
+          title={t("sidebar.menu.settings")}
+          description={t("pos.settings.description")}
         />
 
-        <div className="settings-accordion-stack">
-          <GeneralSettingsSection
-            open={openSections.general}
-            onOpenChange={(open) => setSectionOpen("general", open)}
-          />
+        <div className="space-y-4">
+          {sections.map((section) => {
+            const Icon = section.icon;
+            const isOpen = active === section.id;
+            return (
+              <div
+                key={section.id}
+                className={cn(
+                  "overflow-hidden rounded-xl border bg-card shadow-card transition-all",
+                  isOpen
+                    ? "border-primary/40 ring-1 ring-primary/15"
+                    : "border-border/70",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.id)}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-start gap-3 p-5 text-left transition-colors hover:bg-muted/30 sm:items-center sm:gap-4 sm:p-6"
+                >
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent">
+                    <Icon className="size-5 text-accent-foreground" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="font-semibold text-card-foreground">
+                      {t(`pos.settings.nav.${section.id}`)}
+                    </h4>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {t(`pos.settings.sectionDesc.${section.id}`)}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={cn(
+                      "mt-1 size-4 shrink-0 text-muted-foreground transition-transform sm:mt-0",
+                      isOpen && "rotate-180",
+                    )}
+                  />
+                </button>
 
-          {hasStoreOperatorAccess && (
-            <>
-              <LocalDeviceSettingsSection
-                open={openSections.localDevice}
-                onOpenChange={(open) => setSectionOpen("localDevice", open)}
-              />
-              <BranchReceiptInfoSettingsSection
-                open={openSections.branchReceiptInfo}
-                onOpenChange={(open) => setSectionOpen("branchReceiptInfo", open)}
-              />
-              <ShopInfoSettingsSection
-                open={openSections.shopInfo}
-                onOpenChange={(open) => setSectionOpen("shopInfo", open)}
-              />
-              <FeatureControlSettingsSection
-                open={openSections.featureControl}
-                onOpenChange={(open) => setSectionOpen("featureControl", open)}
-              />
-            </>
-          )}
-
-          {isSuperAdmin && (
-            <ExcelImportSettingsSection
-              open={openSections.excelImport}
-              onOpenChange={(open) => setSectionOpen("excelImport", open)}
-            />
-          )}
+                {isOpen && (
+                  <div className="border-t border-border/60 px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+                    {section.id === "general" && <GeneralSettingsSection />}
+                    {section.id === "appearance" && (
+                      <AppearanceSettingsSection />
+                    )}
+                    {section.id === "localDevice" && (
+                      <LocalDeviceSettingsSection />
+                    )}
+                    {section.id === "branchReceiptInfo" && (
+                      <BranchReceiptInfoSettingsSection />
+                    )}
+                    {section.id === "shopInfo" && <ShopInfoSettingsSection />}
+                    {section.id === "featureControl" && (
+                      <FeatureControlSettingsSection />
+                    )}
+                    {section.id === "excelImport" && (
+                      <ExcelImportSettingsSection />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
     </PosPageShell>
   );
 }
 
-function GeneralSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function AppearanceSettingsSection() {
+  const { t } = useTranslation();
+  const { layoutMode, setLayoutMode } = useAppearance();
+
+  const options: Array<{
+    id: AppLayoutMode;
+    icon: React.ComponentType<{ className?: string }>;
+    titleKey: string;
+    descKey: string;
+  }> = [
+    {
+      id: "sidebar",
+      icon: LayoutPanelLeft,
+      titleKey: "pos.appearance.sidebarTitle",
+      descKey: "pos.appearance.sidebarDesc",
+    },
+    {
+      id: "modules",
+      icon: LayoutGrid,
+      titleKey: "pos.appearance.modulesTitle",
+      descKey: "pos.appearance.modulesDesc",
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("pos.appearance.hint")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {options.map((option) => {
+          const Icon = option.icon;
+          const selected = layoutMode === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => setLayoutMode(option.id)}
+              className={cn(
+                "rounded-xl border p-4 text-left transition-all",
+                selected
+                  ? "border-primary bg-primary/5 ring-1 ring-primary/25"
+                  : "border-border/70 hover:border-primary/30 hover:bg-muted/30",
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-lg",
+                    selected
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-accent text-accent-foreground",
+                  )}
+                >
+                  <Icon className="size-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">
+                    {t(option.titleKey)}
+                  </p>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t(option.descKey)}
+                  </p>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function GeneralSettingsSection() {
   const { t } = useTranslation();
   const { canWrite } = useAuth();
   const mutations = useAdminMutations();
@@ -156,50 +275,38 @@ function GeneralSettingsSection({
   }, [mutation.isSuccess, form]);
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.general")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          className="mx-auto max-w-md space-y-3"
-        >
-          <FormTextField
-            control={form.control}
-            name="currentPassword"
-            label={t("pos.settings.currentPassword")}
-            type="password"
-          />
-          <FormTextField
-            control={form.control}
-            name="newPassword"
-            label={t("pos.settings.newPassword")}
-            type="password"
-          />
-          {mutation.isSuccess && (
-            <SuccessNote message={t("pos.settings.passwordUpdated")} />
-          )}
-          <ApiErrorAlert error={mutation.error} />
-          <div className="flex justify-end pt-1">
-            <Button type="submit" disabled={!canWrite || mutation.isPending}>
-              {t("pos.common.save")}
-            </Button>
-          </div>
-        </form>
-      </Form>
-    </SettingsAccordionSection>
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+        className="max-w-md space-y-3"
+      >
+        <FormTextField
+          control={form.control}
+          name="currentPassword"
+          label={t("pos.settings.currentPassword")}
+          type="password"
+        />
+        <FormTextField
+          control={form.control}
+          name="newPassword"
+          label={t("pos.settings.newPassword")}
+          type="password"
+        />
+        {mutation.isSuccess && (
+          <SuccessNote message={t("pos.settings.passwordUpdated")} />
+        )}
+        <ApiErrorAlert error={mutation.error} />
+        <div className="flex justify-end pt-1">
+          <Button type="submit" disabled={!canWrite || mutation.isPending}>
+            {t("pos.common.save")}
+          </Button>
+        </div>
+      </form>
+    </Form>
   );
 }
 
-function LocalDeviceSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function LocalDeviceSettingsSection() {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
   const queryClient = useQueryClient();
@@ -275,23 +382,18 @@ function LocalDeviceSettingsSection({
   });
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.localDevice")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit((values) => {
-            save({
-              paper: formValuesToSetting(values),
-              fontSize: values.fontSize,
-              scalePercent: values.scalePercent,
-            });
-            setSavedLocally(true);
-          })}
-          className="mx-auto max-w-md space-y-3"
-        >
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => {
+          save({
+            paper: formValuesToSetting(values),
+            fontSize: values.fontSize,
+            scalePercent: values.scalePercent,
+          });
+          setSavedLocally(true);
+        })}
+        className="max-w-md space-y-3"
+      >
           <FormSelect
             control={form.control}
             name="mode"
@@ -410,17 +512,10 @@ function LocalDeviceSettingsSection({
           </div>
         </form>
       </Form>
-    </SettingsAccordionSection>
   );
 }
 
-function BranchReceiptInfoSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function BranchReceiptInfoSettingsSection() {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
@@ -439,6 +534,8 @@ function BranchReceiptInfoSettingsSection({
     },
   });
 
+  useBranchSwitchDirtyGuard(form.formState.isDirty);
+
   const mutation = useMutation({
     mutationFn: updateCurrentBranchShopInfo,
     onSuccess: (branch) => {
@@ -448,16 +545,11 @@ function BranchReceiptInfoSettingsSection({
   });
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.branchReceiptInfo")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          className="mx-auto max-w-md space-y-3"
-        >
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+        className="max-w-md space-y-3"
+      >
           {currentBranch?.code ? (
             <p className="text-sm text-muted-foreground">
               {t("pos.settings.branchReceiptBranchLabel", {
@@ -519,17 +611,10 @@ function BranchReceiptInfoSettingsSection({
           </div>
         </form>
       </Form>
-    </SettingsAccordionSection>
   );
 }
 
-function ShopInfoSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function ShopInfoSettingsSection() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const settingsQuery = useQuery({
@@ -566,16 +651,11 @@ function ShopInfoSettingsSection({
   });
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.shopInfo")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          className="mx-auto max-w-md space-y-3"
-        >
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+        className="max-w-md space-y-3"
+      >
           <FormTextField
             control={form.control}
             name="shopName"
@@ -610,17 +690,10 @@ function ShopInfoSettingsSection({
           </div>
         </form>
       </Form>
-    </SettingsAccordionSection>
   );
 }
 
-function FeatureControlSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function FeatureControlSettingsSection() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const schema = useMemo(() => getPointsSettingsSchema(t), [t]);
@@ -644,16 +717,11 @@ function FeatureControlSettingsSection({
   });
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.featureControl")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          className="mx-auto max-w-md space-y-3"
-        >
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+        className="max-w-md space-y-3"
+      >
           <FormTextField
             control={form.control}
             name="pointsCashbackPercent"
@@ -678,29 +746,18 @@ function FeatureControlSettingsSection({
           </div>
         </form>
       </Form>
-    </SettingsAccordionSection>
   );
 }
 
-function ExcelImportSettingsSection({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function ExcelImportSettingsSection() {
   const { t } = useTranslation();
 
   return (
-    <SettingsAccordionSection
-      title={t("pos.settings.sections.excelImport")}
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    <div>
       <p className="mb-3 text-sm text-muted-foreground">
         {t("pos.settings.excelImportDescription")}
       </p>
       <ProductExcelPanel />
-    </SettingsAccordionSection>
+    </div>
   );
 }

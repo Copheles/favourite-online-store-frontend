@@ -225,7 +225,7 @@ export function SaleCheckoutPanel({
             </div>
 
             {isCreditSale && (
-              <div className="rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow-sm dark:border-amber-400/30 dark:bg-amber-950/30 dark:text-amber-100 xl:text-sm">
+              <div className="rounded-lg border border-warning-foreground/25 bg-warning/60 px-3 py-2 text-xs text-warning-foreground shadow-sm xl:text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-semibold">
                     {t("pos.sale.creditSale")}
@@ -245,7 +245,7 @@ export function SaleCheckoutPanel({
             )}
           </div>
 
-          <div className="shrink-0 space-y-2 border-t border-border bg-card px-4 py-3 sm:px-5">
+          <div className="shrink-0 space-y-2 border-t border-border bg-card px-4 py-3 shadow-[0_-4px_12px_-8px_rgba(15,23,42,0.12)] sm:px-5">
             <ApiErrorAlert
               error={checkoutMutation.error}
               fallback={t("pos.sale.checkoutError")}
@@ -253,7 +253,7 @@ export function SaleCheckoutPanel({
 
             <Button
               type="submit"
-              className="h-9 w-full text-sm font-semibold xl:h-10"
+              className="h-11 w-full rounded-xl text-[15px] font-semibold shadow-md shadow-primary/15"
               disabled={!canCheckout || cart.length === 0 || checkoutMutation.isPending}
             >
               {!canWrite

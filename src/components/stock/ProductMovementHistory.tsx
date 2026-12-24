@@ -398,7 +398,7 @@ function MovementCard({
             "text-sm font-semibold",
             row.type === "OUT"
               ? "text-destructive"
-              : "text-emerald-600 dark:text-emerald-400",
+              : "text-success-foreground",
           )}
         >
           {movementQtyLabel(row.type, row.quantity)}
@@ -460,7 +460,7 @@ function MovementTableRow({
           "font-medium",
           row.type === "OUT"
             ? "text-destructive"
-            : "text-emerald-600 dark:text-emerald-400",
+            : "text-success-foreground",
         )}
       >
         {movementQtyLabel(row.type, row.quantity)}

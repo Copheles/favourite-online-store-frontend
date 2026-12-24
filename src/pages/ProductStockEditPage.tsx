@@ -85,36 +85,36 @@ export function ProductStockEditPage() {
           }
         />
 
-        <div className="mb-8 grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+        <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/60 shadow-card lg:grid-cols-4">
+          <div className="bg-card px-4 py-3.5 sm:px-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("pos.sale.stock")}
             </p>
-            <p className="text-lg font-bold">{product.stockQty}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-foreground">{product.stockQty}</p>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+          <div className="bg-card px-4 py-3.5 sm:px-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("pos.stock.status")}
             </p>
-            <StockStatusBadge status={getStockStatusFromQty(product.stockQty)} />
+            <div className="mt-1.5"><StockStatusBadge status={getStockStatusFromQty(product.stockQty)} /></div>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+          <div className="bg-card px-4 py-3.5 sm:px-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("pos.stock.price")}
             </p>
-            <p className="font-medium">{formatMoney(product.sellingPrice)}</p>
+            <p className="mt-1 text-base font-semibold tabular-nums text-foreground">{formatMoney(product.sellingPrice)}</p>
           </div>
-          <div>
-            <p className="text-xs font-semibold text-muted-foreground">
+          <div className="bg-card px-4 py-3.5 sm:px-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("pos.settings.barcode")}
             </p>
-            <p className="font-medium">{product.barcode ?? "—"}</p>
+            <p className="mt-1 truncate font-mono text-sm font-medium text-foreground">{product.barcode ?? "—"}</p>
           </div>
         </div>
 
         {canWriteCatalog ? (
-          <div className="mb-10 rounded-xl border border-border bg-card p-4 sm:p-6">
-            <h2 className="mb-4 text-lg font-bold">{t("pos.products.editTitle")}</h2>
+          <div className="mb-8 rounded-xl border border-border/70 bg-card p-4 shadow-card sm:p-6">
+            <h2 className="mb-4 text-base font-semibold tracking-tight text-foreground sm:text-lg">{t("pos.products.editTitle")}</h2>
             <ProductEditForm
               product={product}
               onCancel={() => navigate("/stock")}

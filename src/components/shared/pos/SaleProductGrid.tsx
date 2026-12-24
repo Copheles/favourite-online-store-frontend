@@ -1,12 +1,16 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, Loader2, PackagePlus, RotateCcw } from "lucide-react";
+import { ChevronDown, Loader2, PackagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { CardGridSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { EmptyState, ErrorState } from "@/components/shared/PageStates";
 import { PosFilterTabs } from "@/components/shared/pos/PosFilterTabs";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
+import {
+  PosToolbarReset,
+  posFilterControlClassName,
+} from "@/components/shared/pos/PosToolbar";
 import { useAppliedSearch } from "@/hooks/useAppliedSearch";
 import { useCategories } from "@/hooks/useAdmin";
 import { usePosProducts } from "@/hooks/usePos";
@@ -91,12 +95,20 @@ export const SaleProductGrid = memo(function SaleProductGrid({
     }
   }, [subCategoryId, subCategoryOptions, updateUrl]);
 
-  const hasCategoryFilters = Boolean(topCategoryId || subCategoryId);
+  const hasActiveFilters = Boolean(
+    searchInput ||
+      appliedSearch ||
+      topCategoryId ||
+      subCategoryId ||
+      stockFilter !== "ALL",
+  );
 
-  function resetCategoryFilters() {
+  function resetAllFilters() {
+    resetSearch();
     updateUrl((params) => {
       params.delete("top");
       params.delete("sub");
+      params.delete("stock");
       resetUrlPage(params);
     });
     setAllProducts([]);
@@ -151,9 +163,9 @@ export const SaleProductGrid = memo(function SaleProductGrid({
 
   return (
     <div className={cn("min-h-0 flex-1 flex-col lg:min-w-0", className)}>
-      <div className="shrink-0 border-b border-border/80 bg-card px-3 py-2 sm:px-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
+      <div className="shrink-0 border-b border-border/70 bg-card px-3 py-2.5 sm:px-4">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <PosSearchBar
               value={searchInput}
               onChange={setSearchInput}
@@ -166,28 +178,14 @@ export const SaleProductGrid = memo(function SaleProductGrid({
                 setAllProducts([]);
               }}
               placeholder={t("pos.sale.searchProducts")}
-              className="w-full max-w-none flex-1"
+              className="min-w-0 flex-1 basis-[16rem] sm:flex-none"
             />
-            {canRestock && (
-              <Button
-                type="button"
-                variant="outline"
-                className="h-9 shrink-0 gap-1.5 px-3"
-                onClick={onRestock}
-                title={t("pos.stock.restock")}
-              >
-                <PackagePlus className="size-4 shrink-0" />
-                <span className="hidden sm:inline">{t("pos.stock.restock")}</span>
-              </Button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="grid min-w-0 flex-1 basis-[18rem] grid-cols-2 gap-2.5">
             <Select
               id="sale-top-category"
               aria-label={t("pos.settings.topCategory")}
               value={topCategoryId}
-              className="h-9 text-sm"
+              className={cn("h-10 text-sm", posFilterControlClassName)}
               onChange={(e) => {
                 updateUrl((params) => {
                   writeUrlString(params, "top", e.target.value);
@@ -209,7 +207,7 @@ export const SaleProductGrid = memo(function SaleProductGrid({
               id="sale-sub-category"
               aria-label={t("pos.settings.subCategory")}
               value={subCategoryId}
-              className="h-9 text-sm"
+              className={cn("h-10 text-sm", posFilterControlClassName)}
               onChange={(e) => {
                 setSubCategoryId(e.target.value);
                 setAllProducts([]);
@@ -224,18 +222,25 @@ export const SaleProductGrid = memo(function SaleProductGrid({
               ))}
             </Select>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 w-full gap-1.5 px-2.5 sm:col-span-2 xl:col-span-1 xl:w-auto"
-              disabled={!hasCategoryFilters}
-              onClick={resetCategoryFilters}
-              title={t("pos.sale.resetCategories")}
-            >
-              <RotateCcw className="size-3.5 shrink-0" />
-              {t("pos.sale.resetCategories")}
-            </Button>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              {canRestock && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 shrink-0 gap-2 rounded-[9px] px-3.5"
+                  onClick={onRestock}
+                  title={t("pos.stock.restock")}
+                >
+                  <PackagePlus className="size-4 shrink-0" />
+                  <span className="hidden sm:inline">{t("pos.stock.restock")}</span>
+                </Button>
+              )}
+              <PosToolbarReset
+                disabled={!hasActiveFilters}
+                onClick={resetAllFilters}
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
@@ -255,7 +260,7 @@ export const SaleProductGrid = memo(function SaleProductGrid({
                 aria-label={t("pos.common.batchSize")}
                 value={String(productLimit)}
                 onChange={(event) => setProductLimit(Number(event.target.value))}
-                className="h-9 w-[4.75rem] shrink-0 text-sm"
+                className={cn("h-10 w-[4.75rem] shrink-0 text-sm", posFilterControlClassName)}
               >
                 {PAGE_SIZE_OPTIONS.saleProducts.map((option) => (
                   <option key={option} value={option}>
@@ -380,7 +385,7 @@ const SaleProductCard = memo(function SaleProductCard({
               "border border-destructive/20 bg-destructive/10 text-destructive/90",
             !stockWarning &&
               lowStock &&
-              "bg-amber-500/10 text-amber-800/90 dark:text-amber-200/90",
+              "bg-warning/70 text-warning-foreground",
             !stockWarning && !lowStock && "bg-muted/60 text-muted-foreground",
           )}
         >

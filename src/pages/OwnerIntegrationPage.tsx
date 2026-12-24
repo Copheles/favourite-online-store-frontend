@@ -213,7 +213,7 @@ export function OwnerIntegrationPage() {
           {hasNoActiveOwner && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-amber-300/40 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-700/30 dark:bg-amber-950/20 dark:text-amber-100"
+              className="mb-4 rounded-xl border border-warning-foreground/25 bg-warning/50 px-4 py-3 text-sm text-warning-foreground"
             >
               {t("pos.ownerIntegration.noActiveOwner")}
             </div>
@@ -276,14 +276,14 @@ export function OwnerIntegrationPage() {
           </div>
 
           {revealedApiKey && (
-            <div className="mt-4 rounded-xl border border-amber-300/40 bg-amber-50/70 p-4 dark:border-amber-700/30 dark:bg-amber-950/20">
-              <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+            <div className="mt-4 rounded-xl border border-warning-foreground/25 bg-warning/50 p-4">
+              <p className="text-sm font-semibold text-warning-foreground">
                 {t("pos.ownerIntegration.keyGeneratedTitle")}
               </p>
-              <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">
+              <p className="mt-1 text-xs text-warning-foreground/90">
                 {t("pos.ownerIntegration.keyGeneratedWarning")}
               </p>
-              <pre className="mt-3 overflow-x-auto rounded-md bg-black/85 px-3 py-2 text-xs text-emerald-300">
+              <pre className="mt-3 overflow-x-auto rounded-md bg-foreground/[0.92] px-3 py-2 font-mono text-xs text-background dark:bg-black/60">
                 {revealedApiKey}
               </pre>
               <Button type="button" variant="outline" className="mt-3" onClick={copyKey}>

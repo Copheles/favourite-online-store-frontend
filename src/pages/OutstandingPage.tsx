@@ -15,7 +15,11 @@ import {
   PageHeader,
 } from "@/components/shared/PageStates";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
-import { PosToolbar, PosToolbarActions, PosToolbarGroup } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarReset,
+} from "@/components/shared/pos/PosToolbar";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
 import {
   PosDataTable,
@@ -123,31 +127,29 @@ export function OutstandingPage() {
 
       <PosToolbar>
         <Form {...filterForm}>
-          <PosToolbarGroup>
-            <FormField
-              control={filterForm.control}
-              name="search"
-              render={({ field }) => (
-                <FormItem className="w-full min-w-0 lg:col-span-2">
-                  <FormControl>
-                    <PosSearchBar
-                      value={field.value ?? ""}
-                      onChange={field.onChange}
-                      onSubmit={applyFilters}
-                      onClear={clearSearch}
-                      placeholder={t("pos.outstanding.searchPlaceholder")}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-          </PosToolbarGroup>
+          <FormField
+            control={filterForm.control}
+            name="search"
+            render={({ field }) => (
+              <FormItem className="w-full min-w-0 sm:w-auto">
+                <FormControl>
+                  <PosSearchBar
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    onSubmit={applyFilters}
+                    onClear={clearSearch}
+                    placeholder={t("pos.outstanding.searchPlaceholder")}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
         </Form>
-        <PosToolbarActions>
-          <Button variant="outline" size="sm" onClick={resetFilters}>
-            {t("pos.common.reset")}
-          </Button>
-        </PosToolbarActions>
+        <PosToolbarEnd>
+          <PosToolbarReset
+            onClick={resetFilters}
+          />
+        </PosToolbarEnd>
       </PosToolbar>
 
       {outstandingQuery.isLoading && !outstandingQuery.data && (

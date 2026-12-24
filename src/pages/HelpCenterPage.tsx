@@ -1,7 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { BookOpen, LifeBuoy, Phone } from "lucide-react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { CustomerSupportIcon } from "@hugeicons/core-free-icons";
+import { BookOpen, Headset, LifeBuoy, Phone } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageStates";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
 
@@ -19,15 +17,14 @@ export function HelpCenterPage() {
         <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card p-6 shadow-card sm:p-8 md:p-10">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(37,99,235,0.06),transparent_55%)]"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/[0.06] to-transparent to-55%"
           />
           <div className="relative text-center">
             <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-accent">
-              <HugeiconsIcon
-                icon={CustomerSupportIcon}
-                size={32}
+              <Headset
+                className="size-8 text-accent-foreground"
                 strokeWidth={1.5}
-                className="text-accent-foreground"
+                aria-hidden
               />
             </div>
             <h3 className="text-lg font-bold tracking-tight text-card-foreground">

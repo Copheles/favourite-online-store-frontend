@@ -7,7 +7,7 @@ export function TableSkeleton({ rows = 6, cols = 5 }: { rows?: number; cols?: nu
             {Array.from({ length: cols }).map((__, colIndex) => (
               <div
                 key={colIndex}
-                className="h-8 animate-pulse rounded-lg bg-muted"
+                className="h-7 animate-pulse rounded-md bg-muted"
               />
             ))}
           </div>

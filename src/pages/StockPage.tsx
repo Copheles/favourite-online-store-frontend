@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { FolderTree, PackagePlus, Pencil, Plus, RotateCcw } from "lucide-react";
+import { FolderTree, PackagePlus, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { RestockModal } from "@/components/shared/pos/RestockModal";
@@ -33,7 +33,13 @@ import {
   PosSummaryCards,
 } from "@/components/shared/pos/PosSummaryCards";
 import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
-import { PosToolbar } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarFilters,
+  PosToolbarReset,
+  posFilterControlClassName,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { useAppliedSearch } from "@/hooks/useAppliedSearch";
 import { useBranch } from "@/hooks/useBranch";
@@ -274,22 +280,20 @@ export function StockPage() {
         )}
 
         <div className="space-y-4">
-          <PosToolbar className="p-3 sm:p-3 lg:items-center">
-            <div className="flex w-full min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+          <PosToolbar>
               <PosSearchBar
                 value={searchInput}
                 onChange={setSearchInput}
                 onSubmit={submitSearch}
                 onClear={resetSearch}
                 placeholder={t("pos.products.searchPlaceholder")}
-                className="min-w-0 w-full max-w-none flex-1 basis-[14rem] [&_button]:h-9 [&_input]:h-9"
               />
+              <PosToolbarFilters>
               <Select
                 id="stock-top-category"
-                size="sm"
                 aria-label={t("pos.settings.topCategory")}
                 value={topCategoryId}
-                className="h-9 min-h-9 w-[11.5rem] shrink-0 text-sm"
+                className={cn("h-10 w-full sm:w-[11.5rem] sm:shrink-0", posFilterControlClassName)}
                 onChange={(event) => {
                   updateUrl((params) => {
                     writeUrlString(params, "top", event.target.value);
@@ -307,10 +311,9 @@ export function StockPage() {
               </Select>
               <Select
                 id="stock-sub-category"
-                size="sm"
                 aria-label={t("pos.settings.subCategory")}
                 value={topCategoryId ? subCategoryId : ""}
-                className="h-9 min-h-9 w-[13rem] shrink-0 text-sm"
+                className={cn("h-10 w-full sm:w-[13rem] sm:shrink-0", posFilterControlClassName)}
                 disabled={!topCategoryId}
                 onChange={(event) => setSubCategoryId(event.target.value)}
               >
@@ -331,21 +334,15 @@ export function StockPage() {
                 onChange={setStockFilter}
                 ariaLabel={t("pos.stock.status")}
                 getLabel={(value) => t(`pos.filters.stock.${value}`)}
-                className="h-9 min-h-9 w-[9.5rem] sm:w-[9.5rem] shrink-0"
+                className="sm:w-[9.5rem]"
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-9 shrink-0 gap-1.5 px-3"
-                disabled={!hasActiveFilters}
-                onClick={resetFilters}
-                title={t("pos.common.reset")}
-              >
-                <RotateCcw className="size-3.5" />
-                {t("pos.common.reset")}
-              </Button>
-            </div>
+              </PosToolbarFilters>
+              <PosToolbarEnd>
+                <PosToolbarReset
+                  disabled={!hasActiveFilters}
+                  onClick={resetFilters}
+                />
+              </PosToolbarEnd>
           </PosToolbar>
 
           {query.isLoading && !query.data && <TableSkeleton />}

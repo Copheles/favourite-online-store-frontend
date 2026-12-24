@@ -16,7 +16,7 @@ export function ModuleTile({ module }: ModuleTileProps) {
       to={module.path}
       className={({ isActive }) =>
         cn(
-          "group relative flex h-full min-h-[120px] flex-col overflow-hidden rounded-xl border border-border bg-card p-4 transition-[border-color,background-color] duration-150 ease-out hover:border-primary/20 hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:min-h-[132px] sm:p-5 lg:min-h-[140px]",
+          "group relative flex h-full min-h-[120px] flex-col overflow-hidden rounded-2xl border border-border/70 bg-card p-4 shadow-card transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 motion-reduce:hover:translate-y-0 sm:min-h-[132px] sm:p-5 lg:min-h-[140px]",
           isActive && "border-primary/30 bg-accent/40",
         )
       }
@@ -38,7 +38,7 @@ export function ModuleTile({ module }: ModuleTileProps) {
 
         <div
           className={cn(
-            "flex size-12 items-center justify-center rounded-xl sm:size-14",
+            "flex size-12 items-center justify-center rounded-2xl ring-1 ring-inset ring-foreground/[0.04] transition-transform duration-200 group-hover:scale-105 motion-reduce:group-hover:scale-100 sm:size-14",
             module.iconBg,
           )}
         >
@@ -48,7 +48,7 @@ export function ModuleTile({ module }: ModuleTileProps) {
           />
         </div>
 
-        <span className="mt-3 text-base font-semibold text-foreground sm:mt-4 sm:text-lg">
+        <span className="mt-3 text-[15px] font-semibold tracking-tight text-foreground sm:mt-4 sm:text-base lg:text-lg">
           {t(module.labelKey)}
         </span>
       </div>

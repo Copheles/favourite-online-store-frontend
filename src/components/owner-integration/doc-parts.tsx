@@ -23,9 +23,9 @@ export function DocSection({ id, title, children, className }: DocSectionProps) 
 type DocCalloutVariant = "info" | "tip" | "warning";
 
 const calloutStyles: Record<DocCalloutVariant, string> = {
-  info: "border-sky-300/40 bg-sky-50/60 dark:border-sky-800/40 dark:bg-sky-950/25",
-  tip: "border-emerald-300/40 bg-emerald-50/60 dark:border-emerald-800/40 dark:bg-emerald-950/25",
-  warning: "border-amber-300/40 bg-amber-50/60 dark:border-amber-800/40 dark:bg-amber-950/25",
+  info: "border-primary/20 bg-primary/5",
+  tip: "border-success-foreground/20 bg-success/50",
+  warning: "border-warning-foreground/25 bg-warning/50",
 };
 
 type DocCalloutProps = {

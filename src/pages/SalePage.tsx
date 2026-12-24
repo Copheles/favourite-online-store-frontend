@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
 import {
+  CheckCircle2,
   Layers,
   Minus,
   PauseCircle,
@@ -22,7 +23,6 @@ import { printWhenFontsReady } from "@/lib/printWhenFontsReady";
 import { preloadReceiptFonts } from "@/lib/receipt/preloadReceiptFonts";
 import {
   LoadingState,
-  PageHeader,
 } from "@/components/shared/PageStates";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
 import {
@@ -520,15 +520,16 @@ export function SalePage() {
         fullHeight
         className="flex h-full min-h-0 flex-col overflow-hidden lg:flex-row"
       >
-        <div className="flex shrink-0 gap-1 border-b border-border bg-card p-2 lg:hidden">
+        <div className="shrink-0 border-b border-border bg-card p-2 lg:hidden">
+          <div className="flex gap-1 rounded-xl bg-muted/60 p-1" role="tablist">
           <button
             type="button"
             onClick={() => setMobileView("products")}
             className={cn(
               "flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
               mobileView === "products"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-muted",
+                ? "bg-card text-primary shadow-sm ring-1 ring-border/60"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t("pos.sale.tabProducts")}
@@ -539,8 +540,8 @@ export function SalePage() {
             className={cn(
               "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
               mobileView === "cart"
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-muted",
+                ? "bg-card text-primary shadow-sm ring-1 ring-border/60"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {t("pos.sale.cart")}
@@ -548,15 +549,14 @@ export function SalePage() {
               <span
                 className={cn(
                   "inline-flex min-w-4 items-center justify-center rounded-full px-1 text-[11px] font-semibold leading-none",
-                  mobileView === "cart"
-                    ? "bg-primary-foreground/20 text-primary-foreground"
-                    : "bg-primary text-primary-foreground",
+                  "bg-primary text-primary-foreground",
                 )}
               >
                 {cartItemCount}
               </span>
             )}
           </button>
+          </div>
         </div>
 
         <div
@@ -647,7 +647,7 @@ export function SalePage() {
               ) : (
                 <>
                   <div
-                    className="grid shrink-0 grid-cols-[minmax(0,1fr)_88px_72px_32px] items-center gap-2 border-b border-border/70 bg-muted/50 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:grid-cols-[minmax(0,1fr)_96px_80px_36px] sm:px-3.5"
+                    className="grid shrink-0 grid-cols-[minmax(0,1fr)_104px_72px_32px] items-center gap-2 border-b border-border/70 bg-muted/50 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:grid-cols-[minmax(0,1fr)_112px_80px_36px] sm:px-3.5"
                     role="row"
                   >
                     <span>{t("pos.stock.product")}</span>
@@ -660,7 +660,7 @@ export function SalePage() {
                     {cart.map((line) => (
                       <div
                         key={line.id}
-                        className="grid grid-cols-[minmax(0,1fr)_88px_72px_32px] items-center gap-2 border-b border-border/50 px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_96px_80px_36px] sm:px-3.5"
+                        className="grid grid-cols-[minmax(0,1fr)_104px_72px_32px] items-center gap-2 border-b border-border/50 px-3 py-2.5 transition-colors last:border-b-0 hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_112px_80px_36px] sm:px-3.5"
                       >
                         <button
                           type="button"
@@ -685,7 +685,7 @@ export function SalePage() {
                                 )}
                               </span>
                               {cartLineShowsStockWarning(line, cart) && (
-                                <span className="inline-flex w-fit rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:text-amber-100">
+                                <span className="inline-flex w-fit rounded-md border border-warning-foreground/25 bg-warning/60 px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
                                   {t("pos.sale.stockWarningBadge", {
                                     stock:
                                       getCartLineStockWarning(line, cart)
@@ -700,27 +700,27 @@ export function SalePage() {
                           </span>
                         </button>
 
-                        <div className="flex items-center justify-center gap-0.5">
+                        <div className="flex items-center justify-center gap-1">
                           <Button
                             type="button"
                             size="icon"
                             variant="outline"
-                            className="size-7 rounded-md"
+                            className="size-8 rounded-md"
                             onClick={() => updateQty(line.id, -1)}
                           >
-                            <Minus className="size-3" />
+                            <Minus className="size-3.5" />
                           </Button>
-                          <span className="min-w-7 text-center text-sm font-semibold tabular-nums">
+                          <span className="min-w-6 text-center text-sm font-semibold tabular-nums">
                             {lineQuantity(line)}
                           </span>
                           <Button
                             type="button"
                             size="icon"
                             variant="outline"
-                            className="size-7 rounded-md"
+                            className="size-8 rounded-md"
                             onClick={() => updateQty(line.id, 1)}
                           >
-                            <Plus className="size-3" />
+                            <Plus className="size-3.5" />
                           </Button>
                         </div>
 
@@ -1085,12 +1085,20 @@ function SaleSuccessScreen({
     <>
       <PosPageShell>
       <div className="mx-auto max-w-2xl">
-        <PageHeader
-          title={t("pos.sale.successTitle")}
-          description={`${order.orderNumber} · ${order.invoiceNumber}`}
-        />
-        <div className="rounded-xl border border-border/70 bg-card p-6 shadow-card">
-          <div className="space-y-2 text-sm">
+        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-card">
+          <div className="flex flex-col items-center border-b border-border/60 bg-success/40 px-6 py-7 text-center dark:bg-success/60">
+            <div className="flex size-14 items-center justify-center rounded-full bg-card shadow-sm ring-1 ring-success-foreground/15">
+              <CheckCircle2 className="size-8 text-success-foreground" strokeWidth={1.75} aria-hidden />
+            </div>
+            <h2 className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              {t("pos.sale.successTitle")}
+            </h2>
+            <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+              {order.orderNumber} · {order.invoiceNumber}
+            </p>
+          </div>
+        <div className="p-5 sm:p-6">
+          <div className="space-y-2.5 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">
                 {t("pos.orders.orderId")}
@@ -1119,9 +1127,10 @@ function SaleSuccessScreen({
               </span>
               <OrderStatusBadge status={order.status} />
             </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">{t("pos.sale.total")}</span>
-              <span className="text-lg font-bold text-primary">
+            <div className="my-1 h-px bg-border/60" />
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-foreground">{t("pos.sale.total")}</span>
+              <span className="text-xl font-bold tabular-nums text-primary">
                 {formatMoney(netTotal)}
               </span>
             </div>
@@ -1170,6 +1179,7 @@ function SaleSuccessScreen({
               {t("pos.settings.receiptPrintDialogHint")}
             </p>
           )}
+        </div>
         </div>
       </div>
     </PosPageShell>

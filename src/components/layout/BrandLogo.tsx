@@ -28,7 +28,7 @@ function BrandWordmark({
             size === "sm" ? "text-sm" : "text-[15px] sm:text-base",
           )}
         >
-          <span className="bg-gradient-to-r from-[#1e3a8a] via-primary to-[#3b82f6] bg-clip-text text-transparent dark:from-[#93c5fd] dark:via-[#60a5fa] dark:to-[#3b82f6]">
+          <span className="bg-gradient-to-r from-primary via-primary to-primary/70 bg-clip-text text-transparent">
             {t("pos.header.storeName")}
           </span>
         </p>

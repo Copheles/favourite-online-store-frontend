@@ -26,7 +26,12 @@ import {
 } from "@/components/shared/pos/PosRecordCard";
 import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { StatCard } from "@/components/shared/pos/StatCard";
-import { PosToolbar } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarReset,
+  posFilterControlClassName,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { useUrlLimit, useUrlPage, useUrlStringParam } from "@/hooks/useUrlQuery";
 import { useSalesReport } from "@/hooks/useReports";
@@ -101,12 +106,12 @@ export function SaleReportPage() {
 
       <PosToolbar>
         <Form {...filterForm}>
-          <div className="grid w-full max-w-md grid-cols-2 gap-3">
+          <div className="flex w-full flex-wrap items-end gap-2.5 sm:w-auto">
             <FormField
               control={filterForm.control}
               name="fromDate"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 flex-1 sm:w-44 sm:flex-none">
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">
                     {t("pos.reports.from")}
                   </label>
@@ -114,6 +119,7 @@ export function SaleReportPage() {
                     <Input
                       type="date"
                       {...field}
+                      className={posFilterControlClassName}
                       onChange={(event) => {
                         field.onChange(event);
                         setFromDate(event.target.value);
@@ -127,7 +133,7 @@ export function SaleReportPage() {
               control={filterForm.control}
               name="toDate"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="min-w-0 flex-1 sm:w-44 sm:flex-none">
                   <label className="mb-1 block text-xs font-medium text-muted-foreground">
                     {t("pos.reports.to")}
                   </label>
@@ -135,6 +141,7 @@ export function SaleReportPage() {
                     <Input
                       type="date"
                       {...field}
+                      className={posFilterControlClassName}
                       onChange={(event) => {
                         field.onChange(event);
                         setToDate(event.target.value);
@@ -146,6 +153,15 @@ export function SaleReportPage() {
             />
           </div>
         </Form>
+        <PosToolbarEnd>
+          <PosToolbarReset
+            disabled={fromDate === defaultFrom && toDate === defaultTo}
+            onClick={() => {
+              setFromDate(defaultFrom);
+              setToDate(defaultTo);
+            }}
+          />
+        </PosToolbarEnd>
       </PosToolbar>
 
       {summary && (

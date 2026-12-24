@@ -33,7 +33,12 @@ import { PosFilterSelect } from "@/components/shared/pos/PosFilterSelect";
 import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
 import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
-import { PosToolbar } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarFilters,
+  PosToolbarReset,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { useAppliedSearch } from "@/hooks/useAppliedSearch";
 import { useBranch } from "@/hooks/useBranch";
@@ -162,24 +167,31 @@ export function ExpensesPage() {
 
         <div className="space-y-4">
           <PosToolbar>
-            <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-              <PosSearchBar
-                value={searchInput}
-                onChange={setSearchInput}
-                onSubmit={submitSearch}
-                onClear={resetSearch}
-                placeholder={t("pos.expenses.searchPlaceholder")}
-                className="w-full sm:max-w-md sm:flex-1 lg:max-w-xl"
-              />
+            <PosSearchBar
+              value={searchInput}
+              onChange={setSearchInput}
+              onSubmit={submitSearch}
+              onClear={resetSearch}
+              placeholder={t("pos.expenses.searchPlaceholder")}
+            />
+            <PosToolbarFilters>
               <PosFilterSelect
                 value={paymentFilter}
                 options={PAYMENT_FILTERS}
                 onChange={setPaymentFilter}
                 ariaLabel={t("pos.sale.paymentType")}
                 getLabel={(value) => t(`pos.filters.payment.${value}`)}
-                className="sm:w-48"
               />
-            </div>
+            </PosToolbarFilters>
+            <PosToolbarEnd>
+              <PosToolbarReset
+                disabled={!searchInput && !appliedSearch && paymentFilter === "ALL"}
+                onClick={() => {
+                  resetSearch();
+                  setPaymentFilter("ALL");
+                }}
+              />
+            </PosToolbarEnd>
           </PosToolbar>
 
           {query.isLoading && !query.data && <TableSkeleton />}

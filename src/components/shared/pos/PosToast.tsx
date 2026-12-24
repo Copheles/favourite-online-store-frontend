@@ -5,17 +5,28 @@ import { cn } from "@/lib/utils";
 
 export type PosToastType = "success" | "error" | "warning" | "info";
 
+export type PosToastAction = {
+  label: string;
+  onClick: () => void;
+};
+
+export type PosToastPlacement = "top" | "bottom-right";
+
 export interface PosToastItem {
   id: string;
   type: PosToastType;
   message: string;
   dedupeKey?: string;
+  placement?: PosToastPlacement;
+  action?: PosToastAction;
 }
 
 export type ShowToastOptions = {
   durationMs?: number;
   /** Replaces any existing toast with the same key (avoids duplicate messages). */
   dedupeKey?: string;
+  placement?: PosToastPlacement;
+  action?: PosToastAction;
 };
 
 const TOAST_DURATION_MS = 3500;
@@ -75,6 +86,8 @@ export function usePosToast() {
             type,
             message,
             dedupeKey: options?.dedupeKey,
+            placement: options?.placement,
+            action: options?.action,
           },
         ];
       });
@@ -98,25 +111,36 @@ export function usePosToast() {
   return { toasts, showToast, dismiss };
 }
 
-export function PosToaster({
+function ToastStack({
   toasts,
+  placement,
   onDismiss,
 }: {
   toasts: PosToastItem[];
+  placement: PosToastPlacement;
   onDismiss: (id: string) => void;
 }) {
-  if (toasts.length === 0) return null;
+  const filtered = toasts.filter(
+    (toast) => (toast.placement ?? "top") === placement,
+  );
+  if (filtered.length === 0) return null;
 
-  return createPortal(
+  return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed top-4 left-1/2 z-200 flex w-[min(calc(100vw-2rem),20rem)] -translate-x-1/2 flex-col gap-1.5"
+      className={cn(
+        "pointer-events-none fixed z-200 flex flex-col gap-2",
+        placement === "top" &&
+          "top-4 left-1/2 w-[min(calc(100vw-2rem),20rem)] -translate-x-1/2",
+        placement === "bottom-right" &&
+          "bottom-4 right-4 w-[min(calc(100vw-2rem),22rem)] sm:bottom-6 sm:right-6",
+      )}
     >
-      {toasts.map((toast) => (
+      {filtered.map((toast) => (
         <div
           key={toast.id}
           role="status"
-          className="group pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2 animate-in fade-in duration-150"
+          className="group pointer-events-auto flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5 shadow-lg shadow-foreground/5 animate-in fade-in duration-150"
         >
           <span
             aria-hidden
@@ -126,6 +150,19 @@ export function PosToaster({
           <p className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
             {toast.message}
           </p>
+
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                toast.action?.onClick();
+                onDismiss(toast.id);
+              }}
+              className="shrink-0 rounded-md px-1.5 py-0.5 text-[13px] font-medium text-primary transition-colors hover:bg-primary/10"
+            >
+              {toast.action.label}
+            </button>
+          )}
 
           <button
             type="button"
@@ -137,7 +174,24 @@ export function PosToaster({
           </button>
         </div>
       ))}
-    </div>,
+    </div>
+  );
+}
+
+export function PosToaster({
+  toasts,
+  onDismiss,
+}: {
+  toasts: PosToastItem[];
+  onDismiss: (id: string) => void;
+}) {
+  if (toasts.length === 0) return null;
+
+  return createPortal(
+    <>
+      <ToastStack toasts={toasts} placement="top" onDismiss={onDismiss} />
+      <ToastStack toasts={toasts} placement="bottom-right" onDismiss={onDismiss} />
+    </>,
     document.body,
   );
 }

@@ -331,7 +331,7 @@ export function ExchangeOrderModal({
                         );
                         if (!overage) return null;
                         return (
-                          <span className="mt-1 inline-flex rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:text-amber-100">
+                          <span className="mt-1 inline-flex rounded-md border border-warning-foreground/25 bg-warning/60 px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">
                             {t("pos.sale.stockWarningBadge", {
                               stock: overage.stockQty,
                               projected: overage.projectedStock,

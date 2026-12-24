@@ -1,4 +1,5 @@
 import { Select } from "@/components/ui/select";
+import { posFilterControlClassName } from "@/components/shared/pos/PosToolbar";
 import { cn } from "@/lib/utils";
 
 export function PosFilterSelect<T extends string>({
@@ -24,7 +25,11 @@ export function PosFilterSelect<T extends string>({
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value as T)}
-      className={cn("h-9 w-full sm:w-52", className)}
+      className={cn(
+        "h-10 w-full sm:w-48 sm:shrink-0",
+        posFilterControlClassName,
+        className,
+      )}
     >
       {options.map((option) => (
         <option key={option} value={option}>

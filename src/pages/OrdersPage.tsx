@@ -36,7 +36,13 @@ import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { PosFilterSelect } from "@/components/shared/pos/PosFilterSelect";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
 import { PosToaster, usePosToast } from "@/components/shared/pos/PosToast";
-import { PosToolbar, PosToolbarActions, PosToolbarGroup } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarFilters,
+  PosToolbarReset,
+  posFilterControlClassName,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { OrderStatusBadge } from "@/components/shared/pos/OrderStatusBadge";
 import { ExchangeOrderModal } from "@/components/forms/ExchangeOrderModal";
@@ -275,6 +281,7 @@ export function OrdersPage() {
   }
 
   function resetFilters() {
+    filterForm.setValue("search", "");
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("q");
@@ -314,15 +321,15 @@ export function OrdersPage() {
 
       <PosToolbar>
         <Form {...filterForm}>
-          <PosToolbarGroup className={isCurrent ? "lg:grid-cols-2" : undefined}>
+          <div className="contents">
             <PosSearchBar
               value={filterForm.watch("search") ?? ""}
               onChange={(value) => filterForm.setValue("search", value)}
               onSubmit={applyFilters}
               onClear={clearSearch}
               placeholder={t("pos.orders.searchPlaceholder")}
-              className="w-full min-w-0 lg:col-span-2"
             />
+            <PosToolbarFilters>
             {!isCurrent && (
               <>
                 <FormField
@@ -334,6 +341,8 @@ export function OrdersPage() {
                         <Input
                           type="date"
                           {...field}
+                          aria-label={t("pos.reports.from")}
+                          className={cn("w-full sm:w-44 sm:shrink-0", posFilterControlClassName)}
                           onChange={(event) => {
                             field.onChange(event);
                             updateDateParam("from", event.target.value);
@@ -352,6 +361,8 @@ export function OrdersPage() {
                         <Input
                           type="date"
                           {...field}
+                          aria-label={t("pos.reports.to")}
+                          className={cn("w-full sm:w-44 sm:shrink-0", posFilterControlClassName)}
                           onChange={(event) => {
                             field.onChange(event);
                             updateDateParam("to", event.target.value);
@@ -363,38 +374,36 @@ export function OrdersPage() {
                 />
               </>
             )}
-          </PosToolbarGroup>
+            {isCurrent && (
+              <PosFilterSelect
+                value={statusFilter}
+                options={ORDER_STATUS_FILTERS}
+                onChange={setStatusFilter}
+                ariaLabel={t("pos.orders.status")}
+                getLabel={(value) =>
+                  value === "ALL"
+                    ? t("pos.filters.status.ALL")
+                    : t(`pos.orders.statusLabel.${value}`)
+                }
+                className="sm:w-44"
+              />
+            )}
+            <PosFilterSelect
+              value={paymentFilter}
+              options={PAYMENT_FILTERS}
+              onChange={setPaymentFilter}
+              ariaLabel={t("pos.orders.payment")}
+              getLabel={(value) => t(`pos.filters.payment.${value}`)}
+              className="sm:w-44"
+            />
+            </PosToolbarFilters>
+          </div>
         </Form>
-        <PosToolbarActions>
-          <Button variant="outline" size="sm" onClick={resetFilters}>
-            {t("pos.common.reset")}
-          </Button>
-        </PosToolbarActions>
+        <PosToolbarEnd>
+          <PosToolbarReset onClick={resetFilters} />
+        </PosToolbarEnd>
       </PosToolbar>
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {isCurrent && (
-          <PosFilterSelect
-            value={statusFilter}
-            options={ORDER_STATUS_FILTERS}
-            onChange={setStatusFilter}
-            ariaLabel={t("pos.orders.status")}
-            getLabel={(value) =>
-              value === "ALL"
-                ? t("pos.filters.status.ALL")
-                : t(`pos.orders.statusLabel.${value}`)
-            }
-          />
-        )}
-
-        <PosFilterSelect
-          value={paymentFilter}
-          options={PAYMENT_FILTERS}
-          onChange={setPaymentFilter}
-          ariaLabel={t("pos.orders.payment")}
-          getLabel={(value) => t(`pos.filters.payment.${value}`)}
-        />
-      </div>
 
       {ordersQuery.isLoading && !ordersQuery.data && (
         <TableSkeleton rows={8} cols={9} />

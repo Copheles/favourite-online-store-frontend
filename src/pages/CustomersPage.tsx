@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, LayoutGrid, List, Pencil, Plus, Trash2, UserRound } from "lucide-react";
+import { LayoutGrid, List, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   EmptyState,
@@ -18,6 +18,12 @@ import {
 } from "@/components/shared/pos/PosDataTable";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarFilters,
+  PosToolbarReset,
+} from "@/components/shared/pos/PosToolbar";
 import {
   PosRecordCard,
   PosRecordCardList,
@@ -64,7 +70,6 @@ export function CustomersPage() {
   const [viewRaw, setViewMode] = useUrlStringParam("view", "grid");
   const viewMode: ViewMode = viewRaw === "list" ? "list" : "grid";
   const [formOpen, setFormOpen] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [customerToDelete, setCustomerToDelete] = useState<Customer | null>(null);
 
@@ -108,51 +113,37 @@ export function CustomersPage() {
         }
       />
 
-      <div className="mb-4 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((open) => !open)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
-          >
-            {filtersOpen ? t("pos.members.hideFilters") : t("pos.members.showFilters")}
-            <ChevronDown
-              className={cn(
-                "size-4 transition-transform duration-200",
-                filtersOpen && "rotate-180",
-              )}
-            />
-          </button>
-
-          <div className="flex flex-col gap-3 sm:ml-auto sm:flex-row sm:items-center">
-            <CustomerViewToggle
-              viewMode={viewMode}
-              onChange={(mode) => setViewMode(mode, { resetPage: false })}
-            />
-            <PosSearchBar
-              value={searchInput}
-              onChange={setSearchInput}
-              onSubmit={submitSearch}
-              onClear={resetSearch}
-              placeholder={t("pos.members.searchPlaceholder")}
-              hideButton
-              className="w-full sm:w-auto sm:max-w-xs"
-            />
-          </div>
-        </div>
-
-        {filtersOpen && (
-          <div className="mt-3 border-t border-border/60 pt-3">
-            <PosFilterSelect
-              value={contactFilter}
-              options={CONTACT_FILTERS}
-              onChange={setContactFilter}
-              ariaLabel={t("pos.members.filterByContact")}
-              getLabel={(value) => t(`pos.filters.contact.${value}`)}
-            />
-          </div>
-        )}
-      </div>
+      <PosToolbar>
+        <PosSearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          onSubmit={submitSearch}
+          onClear={resetSearch}
+          placeholder={t("pos.members.searchPlaceholder")}
+        />
+        <PosToolbarFilters>
+          <PosFilterSelect
+            value={contactFilter}
+            options={CONTACT_FILTERS}
+            onChange={setContactFilter}
+            ariaLabel={t("pos.members.filterByContact")}
+            getLabel={(value) => t(`pos.filters.contact.${value}`)}
+          />
+        </PosToolbarFilters>
+        <PosToolbarEnd>
+          <CustomerViewToggle
+            viewMode={viewMode}
+            onChange={(mode) => setViewMode(mode, { resetPage: false })}
+          />
+          <PosToolbarReset
+            disabled={!searchInput && !appliedSearch && contactFilter === "ALL"}
+            onClick={() => {
+              resetSearch();
+              setContactFilter("ALL");
+            }}
+          />
+        </PosToolbarEnd>
+      </PosToolbar>
 
       {query.isLoading && !query.data && (
         viewMode === "grid" ? <CardGridSkeleton count={8} /> : <TableSkeleton />
@@ -319,7 +310,7 @@ function CustomerViewToggle({
           : t("pos.members.showGridView")}
       </span>
       <div
-        className="inline-flex shrink-0 rounded-lg border border-border/70 bg-muted/25 p-0.5"
+        className="inline-flex h-10 shrink-0 items-center rounded-[9px] border border-border bg-muted/40 p-1 dark:bg-muted/30"
         role="group"
         aria-label={t("pos.members.viewLayout")}
       >
@@ -328,7 +319,7 @@ function CustomerViewToggle({
           aria-pressed={viewMode === "grid"}
           onClick={() => onChange("grid")}
           className={cn(
-            "inline-flex size-8 items-center justify-center rounded-md transition-colors",
+            "inline-flex h-8 w-9 items-center justify-center rounded-[6px] transition-colors",
             viewMode === "grid"
               ? "bg-card text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",
@@ -341,7 +332,7 @@ function CustomerViewToggle({
           aria-pressed={viewMode === "list"}
           onClick={() => onChange("list")}
           className={cn(
-            "inline-flex size-8 items-center justify-center rounded-md transition-colors",
+            "inline-flex h-8 w-9 items-center justify-center rounded-[6px] transition-colors",
             viewMode === "list"
               ? "bg-card text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground",

@@ -28,7 +28,7 @@ export function PosFilterTabs<T extends string>({
     >
       <div
         className={cn(
-          "inline-flex max-w-full gap-0.5 overflow-x-auto rounded-xl border border-border/70 bg-muted/25 p-1 shadow-sm",
+          "inline-flex max-w-full gap-0.5 overflow-x-auto h-10 items-center rounded-[9px] border border-border bg-muted/40 p-1 dark:bg-muted/30",
           "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           align === "stretch" && "w-full",
         )}
@@ -44,7 +44,7 @@ export function PosFilterTabs<T extends string>({
               aria-selected={active}
               onClick={() => onChange(option)}
               className={cn(
-                "shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold leading-none transition-[color,background-color,box-shadow] duration-150 sm:px-3 sm:text-xs",
+                "inline-flex h-8 shrink-0 items-center rounded-[6px] px-2.5 text-xs font-semibold leading-none transition-[color,background-color,box-shadow] duration-150 sm:px-3 sm:text-xs",
                 active
                   ? "bg-background text-foreground shadow-sm ring-1 ring-border/60"
                   : "text-muted-foreground hover:bg-background/70 hover:text-foreground",

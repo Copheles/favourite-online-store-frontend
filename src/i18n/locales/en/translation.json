@@ -42,9 +42,14 @@
   "sidebar": {
     "sections": {
       "main": "Main",
-      "settings": "Settings"
+      "settings": "Settings",
+      "operations": "Operations",
+      "catalogFinance": "Catalog & Finance",
+      "peopleInsights": "People & Insights",
+      "administration": "Administration"
     },
     "menu": {
+      "newSale": "New Sale",
       "dashboard": "Dashboard",
       "orders": "Orders",
       "allOrders": "All Orders",
@@ -60,10 +65,12 @@
       "settings": "Settings",
       "helpCenter": "Help Center",
       "userManagement": "User Management",
-      "branchManagement": "Branch Management"
+      "branchManagement": "Branch Management",
+      "sales": "Sales"
     }
   },
   "header": {
+    "menu": "Menu",
     "searchPlaceholder": "Search...",
     "profile": "Profile",
     "settings": "Settings",
@@ -72,15 +79,29 @@
     "enterFullscreen": "Enter full screen",
     "exitFullscreen": "Exit full screen",
     "branch": "Branch",
+    "branchesSection": "Branches",
+    "findBranchPlaceholder": "Find a branch...",
+    "noBranchesMatch": "No branches match your search.",
     "selectBranch": "Select branch",
+    "switchBranchMenu": "Switch branch",
     "branchSwitchConfirm": {
-      "title": "Change branch?",
-      "body": "Sales, stock, and reports will use the new branch until you switch again.",
+      "title": "Switch branch?",
+      "titleTarget": "Switch to {{name}}?",
+      "body": "Sales, stock, and reports will update for the selected branch.",
+      "bodyContext": "Sales, stock, and reports will immediately update to {{targetName}}. You are currently on {{currentName}}.",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "riskWarning": "Switching branches will clear your current sale cart and any unsaved changes on this screen.",
       "currentLabel": "Current",
       "newLabel": "New",
+      "active": "Active",
+      "close": "Close",
       "cancel": "Cancel",
-      "confirm": "Change branch",
-      "toast": "You are now on {{name}} ({{code}})"
+      "confirm": "Switch branch",
+      "confirming": "Switching…",
+      "toast": "You are now on {{name}} ({{code}})",
+      "toastSwitched": "Switched to {{name}}",
+      "undo": "Undo"
     }
   },
   "language": {
@@ -97,6 +118,15 @@
     "home": {
       "greeting": "Welcome, {{name}}",
       "description": "Select a module to get started."
+    },
+    "appearance": {
+      "hint": "This applies on this device. You can switch anytime.",
+      "sidebarTitle": "Sidebar layout",
+      "sidebarDesc": "Left menu navigation for quick access to all modules.",
+      "modulesTitle": "Modules grid layout",
+      "modulesDesc": "Home shows module tiles like a classic POS dashboard.",
+      "modulesLabel": "Modules",
+      "modulesHint": "Select a module to get started."
     },
     "modules": {
       "sale": "Sale",
@@ -717,11 +747,30 @@
       "deviceSettingsSaved": "Device settings saved.",
       "sections": {
         "general": "General Settings",
+        "appearance": "Appearance",
         "localDevice": "Local Device Settings",
         "branchReceiptInfo": "Receipt info (this branch)",
         "shopInfo": "Default receipt info",
         "featureControl": "General Feature Control Settings",
         "excelImport": "Excel Import (Super Admin)"
+      },
+      "nav": {
+        "general": "General",
+        "appearance": "Appearance",
+        "localDevice": "This device",
+        "branchReceiptInfo": "Receipt info (branch)",
+        "shopInfo": "Default receipt info",
+        "featureControl": "Feature control",
+        "excelImport": "Excel import"
+      },
+      "sectionDesc": {
+        "general": "Update your login password.",
+        "appearance": "Choose sidebar navigation or a modules home dashboard.",
+        "localDevice": "Receipt paper size and print options for this device only.",
+        "branchReceiptInfo": "Name, address, and invoice details for the active branch.",
+        "shopInfo": "Default store name and contact on receipts when a branch has no override.",
+        "featureControl": "Member points cashback rate and related toggles.",
+        "excelImport": "Import TARA Excel into your default branch (super admin)."
       },
       "roles": {
         "superAdmin": "Super Admin",
@@ -977,9 +1026,13 @@
       "description": "Manage top and sub categories for the selected branch.",
       "branchScope": "Selected branch: {{branch}}",
       "add": "Add category",
+      "addTop": "Add top category",
+      "addTopTitle": "New top category",
+      "editTopTitle": "Edit top category",
+      "editSubTitle": "Edit subcategory",
       "addTitle": "Add category",
       "editTitle": "Edit category",
-      "searchPlaceholder": "Search categories...",
+      "searchPlaceholder": "Search top or sub category...",
       "empty": "No categories found.",
       "name": "Name",
       "type": "Type",
@@ -990,6 +1043,16 @@
       "selectParent": "Select parent category",
       "filterByType": "Filter by type",
       "formHint": "Top categories group products. Sub categories must belong to a top category in this branch.",
+      "topFormHint": "Top categories appear in product forms and sale filters as the main group.",
+      "subFormHint": "Subcategory under \"{{parent}}\". Products use both top and sub when classifying items.",
+      "treeSummary": "{{tops}} top · {{subs}} subcategories",
+      "subcategoryCount": "{{count}} subcategories",
+      "noSubcategories": "No subcategories yet. Add one below.",
+      "addSubShort": "Add sub",
+      "addSubInlineLabel": "Quick add subcategory",
+      "subcategoryPlaceholder": "Subcategory name",
+      "expandGroup": "Expand {{name}}",
+      "collapseGroup": "Collapse {{name}}",
       "deleteTitle": "Delete category",
       "deleteConfirm": "Delete \"{{name}}\"? Categories in use by products or with subcategories cannot be deleted."
     }

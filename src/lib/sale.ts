@@ -18,6 +18,13 @@ export function tryAddToCart(
 
 export const SALE_CLEAR_CART_EVENT = "sale:clear-cart";
 export const SALE_FOCUS_BARCODE_EVENT = "sale:focus-barcode";
+/** Fired whenever the persisted sale cart changes, so the header can reflect cart state. */
+export const SALE_CART_CHANGED_EVENT = "sale:cart-changed";
+
+function notifySaleCartChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(SALE_CART_CHANGED_EVENT));
+}
 
 export function dispatchSaleClearCart() {
   window.dispatchEvent(new CustomEvent(SALE_CLEAR_CART_EVENT));
@@ -43,16 +50,19 @@ export function persistCart(lines: CartLine[]) {
   try {
     if (lines.length === 0) {
       sessionStorage.removeItem(CART_STORAGE_KEY);
-      return;
+    } else {
+      sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify(lines));
     }
-    sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify(lines));
   } catch {
     // ignore quota errors
+  } finally {
+    notifySaleCartChanged();
   }
 }
 
 export function clearPersistedCart() {
   sessionStorage.removeItem(CART_STORAGE_KEY);
+  notifySaleCartChanged();
 }
 
 export interface SaleDraftCheckout {

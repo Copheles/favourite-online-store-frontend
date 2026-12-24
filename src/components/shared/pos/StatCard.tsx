@@ -19,7 +19,7 @@ export function StatCard({
       {accent && (
         <div
           aria-hidden
-          className="absolute inset-x-0 top-0 h-0.5 bg-[linear-gradient(90deg,#2563eb,#3b82f6)]"
+          className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary to-primary/60"
         />
       )}
       <div className="flex items-start justify-between gap-2">

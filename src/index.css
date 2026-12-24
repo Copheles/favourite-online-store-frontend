@@ -10,8 +10,9 @@
   --card-foreground: #1e293b;
   --popover: #ffffff;
   --popover-foreground: #1e293b;
-  --primary: #1d4ed8;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
+  --shadow-primary: 0 4px 14px -2px rgba(37, 99, 235, 0.34);
   --secondary: #eef2f7;
   --secondary-foreground: #334155;
   --muted: #eef2f7;
@@ -26,28 +27,28 @@
   --warning-foreground: #b45309;
   --border: #e2e8f0;
   --input: #e2e8f0;
-  --ring: #1d4ed8;
-  --chart-1: #1d4ed8;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
   --chart-2: #2e3338;
   --chart-3: #22c35d;
   --chart-4: #f9ca1f;
   --chart-5: #f97a1f;
   --sidebar: #f8fafc;
   --sidebar-foreground: #334155;
-  --sidebar-primary: #1d4ed8;
+  --sidebar-primary: #2563eb;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eaf1ff;
   --sidebar-accent-foreground: #1e40af;
   --sidebar-border: #e2e8f0;
-  --sidebar-ring: #1d4ed8;
+  --sidebar-ring: #2563eb;
   --app-gradient: linear-gradient(
     160deg,
     #eef2fb 0%,
     #f6f8fc 45%,
     #eaf1ff 100%
   );
-  --font-sans: "Noto Sans Myanmar", "Noto Sans", sans-serif;
-  --font-serif: "Noto Sans Myanmar", "Noto Sans", sans-serif;
+  --font-sans: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius: 0.625rem;
   --shadow-card:
@@ -80,7 +81,9 @@
   --scrollbar-size: 8px;
   --scrollbar-track: transparent;
   --scrollbar-thumb: #cbd5e1;
-  --scrollbar-thumb-hover: #1d4ed8;
+  --scrollbar-thumb-hover: #2563eb;
+  --layout-sidebar-width: 16rem;
+  --layout-header-height: 4rem;
 }
 
 .dark {
@@ -90,8 +93,9 @@
   --card-foreground: #f1f5f9;
   --popover: #141820;
   --popover-foreground: #f1f5f9;
-  --primary: #3b82f6;
+  --primary: #2563eb;
   --primary-foreground: #ffffff;
+  --shadow-primary: 0 4px 16px -2px rgba(37, 99, 235, 0.44);
   --secondary: #1a1f28;
   --secondary-foreground: #e2e8f0;
   --muted: #1a1f28;
@@ -106,7 +110,7 @@
   --warning-foreground: #fcd34d;
   --border: #2a3140;
   --input: #2a3140;
-  --ring: #3b82f6;
+  --ring: #2563eb;
   --chart-1: #3b82f6;
   --chart-2: #c7ccd1;
   --chart-3: #22c35d;
@@ -114,20 +118,20 @@
   --chart-5: #f97a1f;
   --sidebar: #121416;
   --sidebar-foreground: #e2e8f0;
-  --sidebar-primary: #3b82f6;
+  --sidebar-primary: #2563eb;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #172554;
   --sidebar-accent-foreground: #bfdbfe;
   --sidebar-border: #2a3140;
-  --sidebar-ring: #3b82f6;
+  --sidebar-ring: #2563eb;
   --app-gradient: linear-gradient(
     160deg,
     #0c0e12 0%,
     #141820 45%,
     #0f1b33 100%
   );
-  --font-sans: "Noto Sans Myanmar", "Noto Sans", sans-serif;
-  --font-serif: "Noto Sans Myanmar", "Noto Sans", sans-serif;
+  --font-sans: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --radius: 0.625rem;
   --shadow-card:
@@ -197,9 +201,9 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: var(--font-sans);
+  --font-sans: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-mono);
-  --font-serif: var(--font-serif);
+  --font-serif: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -255,6 +259,9 @@
   }
 
   body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     @apply bg-background font-sans text-foreground;
     letter-spacing: var(--tracking-normal);
   }

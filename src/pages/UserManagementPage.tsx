@@ -26,6 +26,16 @@ import {
 import { DeleteConfirmModal } from "@/components/shared/pos/DeleteConfirmModal";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarFilters,
+  PosToolbarReset,
+} from "@/components/shared/pos/PosToolbar";
+import {
+  PosRecordCard,
+  PosRecordCardList,
+} from "@/components/shared/pos/PosRecordCard";
 import { PosFilterSelect } from "@/components/shared/pos/PosFilterSelect";
 import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
@@ -84,16 +94,15 @@ function roleFilterToApi(
 function RoleBadge({ role }: { role: ManagedUserRole }) {
   const { t } = useTranslation();
 
-  const className =
-    role === "owner"
-      ? "inline-flex rounded-full bg-fuchsia-100 px-2 py-0.5 text-xs font-semibold text-fuchsia-700 dark:bg-fuchsia-950/40 dark:text-fuchsia-300"
-      : role === "co_owner"
-        ? "inline-flex rounded-full bg-pink-100 px-2 py-0.5 text-xs font-semibold text-pink-800 dark:bg-pink-950/40 dark:text-pink-300"
-        : role === "admin"
-        ? "inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300"
+  const tone =
+    role === "owner" || role === "co_owner"
+      ? "bg-primary/10 text-primary ring-primary/20"
+      : role === "admin"
+        ? "bg-accent text-accent-foreground ring-primary/15"
         : role === "monitor"
-          ? "inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
-          : "inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+          ? "bg-warning text-warning-foreground ring-warning-foreground/15"
+          : "bg-muted text-muted-foreground ring-border";
+  const className = `inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${tone}`;
 
   const label =
     role === "owner"
@@ -192,8 +201,15 @@ export function UserManagementPage() {
         }
       />
 
-      <div className="mb-4 rounded-xl border border-border/70 bg-card px-4 py-3 shadow-sm sm:px-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <PosToolbar>
+        <PosSearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          onSubmit={submitSearch}
+          onClear={resetSearch}
+          placeholder={t("pos.users.searchPlaceholder")}
+        />
+        <PosToolbarFilters>
           <PosFilterSelect
             value={roleFilter}
             options={ROLE_FILTERS}
@@ -207,19 +223,19 @@ export function UserManagementPage() {
               if (value === "monitor") return t("pos.users.roleMonitor");
               return t("pos.users.roleStaff");
             }}
-            className="h-9 w-full sm:w-52"
+            className="sm:w-52"
           />
-          <PosSearchBar
-            value={searchInput}
-            onChange={setSearchInput}
-            onSubmit={submitSearch}
-            onClear={resetSearch}
-            placeholder={t("pos.users.searchPlaceholder")}
-            hideButton
-            className="w-full sm:w-auto sm:max-w-xs"
+        </PosToolbarFilters>
+        <PosToolbarEnd>
+          <PosToolbarReset
+            disabled={!searchInput && !appliedSearch && roleFilter === "ALL"}
+            onClick={() => {
+              resetSearch();
+              setRoleFilter("ALL");
+            }}
           />
-        </div>
-      </div>
+        </PosToolbarEnd>
+      </PosToolbar>
 
       {query.isLoading && !query.data && <TableSkeleton />}
       {query.isError && <ErrorState message={t("pos.users.loadError")} />}
@@ -229,7 +245,64 @@ export function UserManagementPage() {
 
       {!query.isLoading && rows.length > 0 && (
         <>
-          <PosDataTable>
+          <PosRecordCardList>
+            {rows.map((row) => (
+              <PosRecordCard
+                key={row.id}
+                title={row.username}
+                subtitle={
+                  row.displayName && row.displayName !== row.username
+                    ? row.displayName
+                    : undefined
+                }
+                trailing={
+                  <>
+                    <RoleBadge role={row.role} />
+                    {!row.isActive && (
+                      <span className="text-xs text-muted-foreground">
+                        {t("pos.users.inactive")}
+                      </span>
+                    )}
+                  </>
+                }
+                fields={[
+                  {
+                    label: t("pos.users.sessions"),
+                    value: t("pos.users.sessionCount", {
+                      active: row.activeSessionCount,
+                      limit: row.maxAllowedDevices,
+                    }),
+                  },
+                  {
+                    label: t("pos.users.createdAt"),
+                    value: formatDateTime(row.createdAt),
+                  },
+                ]}
+                actions={
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setSessionsUserId(row.id)}
+                    >
+                      <MonitorSmartphone className="size-3.5" />
+                      {t("pos.users.viewSessions")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setEditingUser(row)}
+                    >
+                      <Pencil className="size-3.5" />
+                      {t("pos.common.edit")}
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </PosRecordCardList>
+
+          <PosDataTable className="hidden md:block">
             <PosTable>
               <PosTableHead>
                 <PosTableRow>

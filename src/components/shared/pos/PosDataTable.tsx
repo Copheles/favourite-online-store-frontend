@@ -43,7 +43,7 @@ export function PosTable({
   className?: string;
 }) {
   return (
-    <table className={cn("min-w-full text-sm", className)}>{children}</table>
+    <table className={cn("min-w-full text-sm tabular-nums", className)}>{children}</table>
   );
 }
 
@@ -53,7 +53,7 @@ export function PosTableHead({
   children: React.ReactNode;
 }) {
   return (
-    <thead className="bg-muted/60 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+    <thead className="border-b border-border/60 bg-muted/50 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
       {children}
     </thead>
   );
@@ -80,7 +80,7 @@ export function PosTableRow({
     <tr
       onClick={onClick}
       className={cn(
-        "border-t border-border/70 transition-colors hover:bg-primary/[0.03] dark:hover:bg-primary/[0.06]",
+        "border-t border-border/60 transition-colors duration-100 hover:bg-muted/40",
         onClick && "cursor-pointer",
         className,
       )}
@@ -98,7 +98,7 @@ export function PosTableCell({
   className?: string;
 }) {
   return (
-    <td className={cn("px-4 py-3 first:pl-5 last:pr-5", className)}>
+    <td className={cn("px-4 py-3 align-middle text-foreground first:pl-5 last:pr-5", className)}>
       {children}
     </td>
   );

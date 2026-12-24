@@ -41,7 +41,7 @@ export function PosRecordCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/70 bg-card p-4 shadow-card",
+        "rounded-xl border border-border/70 bg-card p-4 shadow-card transition-colors hover:border-border",
         className,
       )}
     >
@@ -77,13 +77,13 @@ export function PosRecordCard({
       </div>
 
       {visibleFields.length > 0 && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2">
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-lg bg-muted/30 px-3 py-2.5">
           {visibleFields.map((field, index) => (
             <div key={index} className="min-w-0">
               <dt className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                 {field.label}
               </dt>
-              <dd className="mt-0.5 truncate text-sm text-foreground">
+              <dd className="mt-0.5 truncate text-sm tabular-nums text-foreground">
                 {field.value}
               </dd>
             </div>

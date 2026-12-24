@@ -25,6 +25,10 @@ import {
 } from "@/components/shared/pos/PosDataTable";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
+import {
+  PosRecordCard,
+  PosRecordCardList,
+} from "@/components/shared/pos/PosRecordCard";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import {
   useBranchAdminMutations,
@@ -85,7 +89,42 @@ export function BranchManagementPage() {
       )}
 
       {!query.isLoading && rows.length > 0 && (
-        <PosDataTable>
+        <>
+        <PosRecordCardList>
+          {rows.map((row) => (
+            <PosRecordCard
+              key={row.id}
+              title={row.name}
+              subtitle={row.code}
+              trailing={
+                <span
+                  className={
+                    row.isActive
+                      ? "inline-flex rounded-full bg-success px-2 py-0.5 text-xs font-semibold text-success-foreground"
+                      : "inline-flex rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+                  }
+                >
+                  {row.isActive ? t("pos.users.active") : t("pos.users.inactive")}
+                </span>
+              }
+              fields={[
+                { label: t("pos.branches.address"), value: row.address || "-" },
+                { label: t("pos.branches.phone"), value: row.phone || "-" },
+              ]}
+              actions={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditingBranch(row)}
+                >
+                  <Pencil className="size-3.5" />
+                  {t("pos.common.edit")}
+                </Button>
+              }
+            />
+          ))}
+        </PosRecordCardList>
+        <PosDataTable className="hidden md:block">
           <PosTable>
             <PosTableHead>
               <PosTableRow>
@@ -124,6 +163,7 @@ export function BranchManagementPage() {
             </PosTableBody>
           </PosTable>
         </PosDataTable>
+        </>
       )}
 
       {createOpen && (

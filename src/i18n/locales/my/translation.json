@@ -42,9 +42,14 @@
   "sidebar": {
     "sections": {
       "main": "မူလ",
-      "settings": "ဆက်တင်များ"
+      "settings": "ဆက်တင်များ",
+      "operations": "လုပ်ငန်းဆောင်တာများ",
+      "catalogFinance": "ကုန်ပစ္စည်းနှင့် ဘဏ္ဍာရေး",
+      "peopleInsights": "ဖောက်သည်နှင့် အစီရင်ခံစာများ",
+      "administration": "စီမံခန့်ခွဲမှု"
     },
     "menu": {
+      "newSale": "အရောင်းအသစ်",
       "dashboard": "ဒါရိုက်ဘုတ်",
       "orders": "အော်ဒါများ",
       "allOrders": "အော်ဒါအားလုံး",
@@ -60,10 +65,12 @@
       "settings": "ဆက်တင်များ",
       "helpCenter": "အကူအညီစင်တာ",
       "userManagement": "User Management",
-      "branchManagement": "Branch Management"
+      "branchManagement": "Branch Management",
+      "sales": "အရောင်း"
     }
   },
   "header": {
+    "menu": "Menu",
     "searchPlaceholder": "ရှာဖွေရန်...",
     "profile": "ပရိုဖိုင်",
     "settings": "ဆက်တင်များ",
@@ -72,15 +79,29 @@
     "enterFullscreen": "Full screen",
     "exitFullscreen": "Full screen ထွက်ရန်",
     "branch": "ဆိုင်ခွဲ",
+    "branchesSection": "ဆိုင်ခွဲများ",
+    "findBranchPlaceholder": "ဆိုင်ခွဲ ရှာရန်...",
+    "noBranchesMatch": "ရှာဖွေမှုနှင့် ကိုက်ညီသော ဆိုင်ခွဲ မရှိပါ။",
     "selectBranch": "ဆိုင်ခွဲ ရွေးရန်",
+    "switchBranchMenu": "ဆိုင်ခွဲ ပြောင်းရန်",
     "branchSwitchConfirm": {
       "title": "ဆိုင်ခွဲ ပြောင်းမလား။",
-      "body": "အရောင်း၊ စတော့နှင့် အစီရင်ခံစာများသည် ပြန်မပြောင်းမချင်း ဆိုင်ခွဲအသစ်ကို ပြသပါမည်။",
+      "titleTarget": "{{name}} သို့ ပြောင်းမလား။",
+      "body": "ရွေးချယ်ထားသော ဆိုင်ခွဲအတွက် အရောင်း၊ စတော့နှင့် အစီရင်ခံစာများ မွမ်းမံပြသပါမည်။",
+      "bodyContext": "အရောင်း၊ စတော့နှင့် အစီရင်ခံစာများ {{targetName}} အတွက် ချက်ချင်း မွမ်းမံပြသပါမည်။ လက်ရှိ {{currentName}} တွင် ရှိနေပါသည်။",
+      "fromLabel": "မှ",
+      "toLabel": "သို့",
+      "riskWarning": "ဆိုင်ခွဲပြောင်းပါက လက်ရှိ အရောင်းခြင်းတောင်းနှင့် ဤစာမျက်နှာရှိ မသိမ်းရသေးသော အပြောင်းအလဲများ ပျက်သွားနိုင်ပါသည်။",
       "currentLabel": "လက်ရှိ",
       "newLabel": "အသစ်",
+      "active": "အသုံးပြု",
+      "close": "ပိတ်ရန်",
       "cancel": "မပြောင်းပါ",
-      "confirm": "ပြောင်းမည်",
-      "toast": "ယခု {{name}} ({{code}}) တွင် ရှိနေပါသည်။"
+      "confirm": "ဆိုင်ခွဲ ပြောင်းမည်",
+      "confirming": "ပြောင်းနေသည်…",
+      "toast": "ယခု {{name}} ({{code}}) တွင် ရှိနေပါသည်။",
+      "toastSwitched": "{{name}} သို့ ပြောင်းပြီးပါပြီ",
+      "undo": "ပြန်ဖျက်"
     }
   },
   "language": {
@@ -97,6 +118,15 @@
     "home": {
       "greeting": "ကြိုဆိုပါသည်၊ {{name}}",
       "description": "စတင်ရန် မော်ဂျူတစ်ခုကို ရွေးချယ်ပါ။"
+    },
+    "appearance": {
+      "hint": "ဤစက်တွင် သက်ရောက်သည်။ အချိန်မရွေး ပြောင်းနိုင်သည်။",
+      "sidebarTitle": "Sidebar layout",
+      "sidebarDesc": "ဘယ်ဘက် menu — module အားလုံးကို လျင်မြန်စွာ ရောက်ရန်။",
+      "modulesTitle": "Modules grid layout",
+      "modulesDesc": "Home တွင် module tiles ပြသသော classic POS ပုံစံ။",
+      "modulesLabel": "Modules",
+      "modulesHint": "စတင်ရန် module တစ်ခု ရွေးပါ။"
     },
     "modules": {
       "sale": "ရောင်းချ",
@@ -717,11 +747,30 @@
       "deviceSettingsSaved": "Device settings သိမ်းပြီးပါပြီ။",
       "sections": {
         "general": "General Settings",
+        "appearance": "Appearance",
         "localDevice": "Local Device Settings",
         "branchReceiptInfo": "Receipt info (ဤ branch)",
         "shopInfo": "Default receipt info",
         "featureControl": "General Feature Control Settings",
         "excelImport": "Excel Import (Super Admin)"
+      },
+      "nav": {
+        "general": "General",
+        "appearance": "ပုံစံ",
+        "localDevice": "ဤစက်",
+        "branchReceiptInfo": "Receipt (branch)",
+        "shopInfo": "Default receipt",
+        "featureControl": "Feature control",
+        "excelImport": "Excel import"
+      },
+      "sectionDesc": {
+        "general": "လက်ရှိ စကားဝှက် ပြောင်းရန်။",
+        "appearance": "Sidebar navigation သို့မဟုတ် modules home dashboard ရွေးရန်။",
+        "localDevice": "ဤစက်အတွက် receipt ကاغပ် အရွယ်နှင့် print ရွေးချယ်မှုများ။",
+        "branchReceiptInfo": "လက်ရှိ branch အတွက် အမည်၊ လိပ်စာ၊ invoice အချက်အလက်။",
+        "shopInfo": "Branch တွင် override မရှိသေးလျှင် receipt တွင် ပေါ်မည့် ပုံသေ ဆိုင်အချက်အလက်။",
+        "featureControl": "Member points cashback နှုန်းနှင့် ဆက်စပ်ဆက်တင်များ။",
+        "excelImport": "TARA Excel ကို default branch သို့ import (super admin)။"
       },
       "roles": {
         "superAdmin": "Super Admin",
@@ -977,9 +1026,13 @@
       "description": "ရွေးထားသော branch အတွက် top/sub category များကို စီမံရန်။",
       "branchScope": "ရွေးထားသော branch: {{branch}}",
       "add": "Category ထည့်ရန်",
+      "addTop": "Top category ထည့်ရန်",
+      "addTopTitle": "Top category အသစ်",
+      "editTopTitle": "Top category ပြင်ရန်",
+      "editSubTitle": "Subcategory ပြင်ရန်",
       "addTitle": "Category ထည့်ရန်",
       "editTitle": "Category ပြင်ရန်",
-      "searchPlaceholder": "Category ရှာရန်...",
+      "searchPlaceholder": "Top သို့မဟုတ် sub category ရှာရန်...",
       "empty": "Category မတွေ့ပါ။",
       "name": "အမည်",
       "type": "အမျိုးအစား",
@@ -990,6 +1043,16 @@
       "selectParent": "Parent category ရွေးရန်",
       "filterByType": "အမျိုးအစားဖြင့် စစ်ရန်",
       "formHint": "Top category များသည် ကုန်ပစ္စည်းများကို စုစည်းသည်။ Sub category သည် ဤ branch ရှိ top category တစ်ခုအောက်တွင်ရှိရမည်။",
+      "topFormHint": "Top category များသည် product form နှင့် sale filter တွင်အဓိက အဖွဲ့အစည်းအဖြစ် ပေါ်လာသည်။",
+      "subFormHint": "\"{{parent}}\" အောက် subcategory။ ကုန်ပစ္စည်းများကို top နှင့် sub နှစ်မျိုးလုံး သုံးစွဲခြင်းဖြင့် ခွဲခြားသည်။",
+      "treeSummary": "Top {{tops}} · Sub {{subs}}",
+      "subcategoryCount": "Subcategory {{count}} ခု",
+      "noSubcategories": "Subcategory မရှိသေးပါ။ အောက်တွင် ထည့်နိုင်သည်။",
+      "addSubShort": "Sub ထည့်ရန်",
+      "addSubInlineLabel": "Subcategory အမြန် ထည့်ရန်",
+      "subcategoryPlaceholder": "Subcategory အမည်",
+      "expandGroup": "{{name}} ကို ဖွင့်ရန်",
+      "collapseGroup": "{{name}} ကို ပိတ်ရန်",
       "deleteTitle": "Category ဖျက်ရန်",
       "deleteConfirm": "\"{{name}}\" ကို ဖျက်မလား။ ကုန်ပစ္စည်း သို့မဟုတ် subcategory သုံးထားသော category များကို ဖျက်၍မရပါ။"
     }

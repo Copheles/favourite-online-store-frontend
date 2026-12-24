@@ -1,44 +1,37 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
-import { FolderTree, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderTree, Plus } from "lucide-react";
+import { z } from "zod";
+import {
+  CategoryTreeList,
+  type CategoryTreeGroup,
+} from "@/components/categories/CategoryTreeList";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { ApiErrorAlert } from "@/components/forms/ApiErrorAlert";
-import { FormSelect } from "@/components/forms/FormSelect";
 import { FormTextField } from "@/components/forms/FormTextField";
 import {
   EmptyState,
   ErrorState,
   PageHeader,
 } from "@/components/shared/PageStates";
-import {
-  PosDataTable,
-  PosTable,
-  PosTableBody,
-  PosTableCell,
-  PosTableHead,
-  PosTableHeaderCell,
-  PosTableRow,
-} from "@/components/shared/pos/PosDataTable";
 import { PosModal } from "@/components/shared/pos/PosModal";
 import { DeleteConfirmModal } from "@/components/shared/pos/DeleteConfirmModal";
 import { PosPageShell } from "@/components/shared/pos/PosPageShell";
-import {
-  PosRecordCard,
-  PosRecordCardList,
-} from "@/components/shared/pos/PosRecordCard";
-import { PosFilterSelect } from "@/components/shared/pos/PosFilterSelect";
 import { PosPagination } from "@/components/shared/pos/PosPagination";
 import { PosSearchBar } from "@/components/shared/pos/PosSearchBar";
-import { PosToolbar } from "@/components/shared/pos/PosToolbar";
+import {
+  PosToolbar,
+  PosToolbarEnd,
+  PosToolbarReset,
+} from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
 import { useAppliedSearch } from "@/hooks/useAppliedSearch";
 import { useBranch } from "@/hooks/useBranch";
-import { useUrlEnumParam, useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
+import { useUrlLimit, useUrlPage } from "@/hooks/useUrlQuery";
 import {
-  useCategories,
   useCategoriesManage,
   useCreateCategory,
   useDeleteCategory,
@@ -46,14 +39,20 @@ import {
 } from "@/hooks/useAdmin";
 import { PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/queryConfig";
 import type { Category } from "@/types/api";
-import {
-  categoryFormDefaults,
-  getCategorySchema,
-  type CategoryFormValues,
-} from "@/validation/category.validation";
 
-const TYPE_FILTERS = ["ALL", "TOP", "SUB"] as const;
-type TypeFilter = (typeof TYPE_FILTERS)[number];
+type EditTarget =
+  | { kind: "top"; category: Category | null }
+  | { kind: "sub"; category: Category; parentName: string };
+
+const nameOnlySchema = (t: (key: string) => string) =>
+  z.object({
+    name: z
+      .string()
+      .min(1, t("pos.validation.nameRequired"))
+      .max(128, t("pos.validation.max128")),
+  });
+
+type NameFormValues = z.infer<ReturnType<typeof nameOnlySchema>>;
 
 export function CategoriesPage() {
   const { t } = useTranslation();
@@ -70,49 +69,139 @@ export function CategoriesPage() {
     PAGE_SIZE.products,
     PAGE_SIZE_OPTIONS.products,
   );
-  const [typeFilter, setTypeFilter] = useUrlEnumParam<TypeFilter>(
-    "type",
-    "ALL",
-    TYPE_FILTERS,
-  );
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(
     null,
   );
 
-  const query = useCategoriesManage({
-    search: appliedSearch || undefined,
-    type: typeFilter === "ALL" ? undefined : typeFilter,
-    page,
-    limit,
+  const topsQuery = useCategoriesManage({
+    type: "TOP",
+    page: 1,
+    limit: 500,
   });
-  const topCategories = useCategories("TOP");
+  const subsQuery = useCategoriesManage({
+    type: "SUB",
+    page: 1,
+    limit: 500,
+  });
+
   const create = useCreateCategory();
   const update = useUpdateCategory();
   const remove = useDeleteCategory();
 
-  const rows = query.data?.items ?? [];
-  const totalPages = query.data?.meta.totalPages ?? 1;
   const branchLabel =
     currentBranch?.name ?? currentBranch?.code ?? "—";
 
-  const parentNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of topCategories.data?.items ?? []) {
-      map.set(item.id, item.name);
+  const subsByParent = useMemo(() => {
+    const map = new Map<string, Category[]>();
+    for (const sub of subsQuery.data?.items ?? []) {
+      const parentId = sub.parentId ?? "";
+      if (!parentId) continue;
+      const list = map.get(parentId) ?? [];
+      list.push(sub);
+      map.set(parentId, list);
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.name.localeCompare(b.name));
     }
     return map;
-  }, [topCategories.data?.items]);
+  }, [subsQuery.data?.items]);
 
-  function openCreate() {
-    setEditingCategory(null);
-    setFormOpen(true);
+  const parentNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const top of topsQuery.data?.items ?? []) {
+      map.set(top.id, top.name);
+    }
+    return map;
+  }, [topsQuery.data?.items]);
+
+  const treeGroups = useMemo((): CategoryTreeGroup[] => {
+    const tops = topsQuery.data?.items ?? [];
+    const q = appliedSearch.trim().toLowerCase();
+    if (!q) {
+      return tops.map((top) => ({
+        top,
+        subs: subsByParent.get(top.id) ?? [],
+      }));
+    }
+
+    const groups: CategoryTreeGroup[] = [];
+    for (const top of tops) {
+      const subs = subsByParent.get(top.id) ?? [];
+      const topMatch = top.name.toLowerCase().includes(q);
+      const matchingSubs = subs.filter((sub) =>
+        sub.name.toLowerCase().includes(q),
+      );
+      if (topMatch || matchingSubs.length > 0) {
+        groups.push({
+          top,
+          subs: topMatch ? subs : matchingSubs,
+        });
+      }
+    }
+    return groups;
+  }, [appliedSearch, subsByParent, topsQuery.data?.items]);
+
+  const searchExpandIds = useMemo(() => {
+    const q = appliedSearch.trim();
+    if (!q) return new Set<string>();
+    return new Set(treeGroups.map((group) => group.top.id));
+  }, [appliedSearch, treeGroups]);
+
+  const effectiveExpanded = useMemo(() => {
+    if (searchExpandIds.size > 0) {
+      return new Set([...expandedIds, ...searchExpandIds]);
+    }
+    return expandedIds;
+  }, [expandedIds, searchExpandIds]);
+
+  useEffect(() => {
+    if (!appliedSearch.trim()) return;
+    setExpandedIds((prev) => new Set([...prev, ...searchExpandIds]));
+  }, [appliedSearch, searchExpandIds]);
+
+  const pagedGroups = useMemo(() => {
+    const start = (page - 1) * limit;
+    return treeGroups.slice(start, start + limit);
+  }, [limit, page, treeGroups]);
+
+  const totalTopCount = treeGroups.length;
+  const totalPages = Math.max(1, Math.ceil(totalTopCount / limit));
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages, { replace: true });
+    }
+  }, [page, setPage, totalPages]);
+
+  const isLoading =
+    (topsQuery.isLoading && !topsQuery.data) ||
+    (subsQuery.isLoading && !subsQuery.data);
+  const isError = topsQuery.isError || subsQuery.isError;
+
+  function toggleExpand(topId: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(topId)) next.delete(topId);
+      else next.add(topId);
+      return next;
+    });
   }
 
-  function openEdit(category: Category) {
-    setEditingCategory(category);
-    setFormOpen(true);
+  function openCreateTop() {
+    setEditTarget({ kind: "top", category: null });
+  }
+
+  function openEditTop(category: Category) {
+    setEditTarget({ kind: "top", category });
+  }
+
+  function openEditSub(category: Category) {
+    const parentName =
+      parentNameById.get(category.parentId ?? "") ??
+      t("pos.categories.parent");
+    setEditTarget({ kind: "sub", category, parentName });
   }
 
   function confirmDelete() {
@@ -122,30 +211,15 @@ export function CategoriesPage() {
     });
   }
 
-  function typeLabel(type: Category["type"]) {
-    return type === "TOP"
-      ? t("pos.categories.typeTop")
-      : t("pos.categories.typeSub");
-  }
-
-  function renderRowActions(row: Category) {
-    if (!canWriteCatalog) return null;
-    return (
-      <>
-        <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
-          <Pencil className="size-3.5" />
-          {t("pos.common.edit")}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => setDeletingCategory(row)}
-        >
-          <Trash2 className="size-3.5" />
-          {t("pos.common.delete")}
-        </Button>
-      </>
+  function handleCreateSub(parentId: string, name: string) {
+    if (!canWriteCatalog) return;
+    create.mutate(
+      { name, type: "SUB", parentId },
+      {
+        onSuccess: () => {
+          setExpandedIds((prev) => new Set(prev).add(parentId));
+        },
+      },
     );
   }
 
@@ -156,163 +230,88 @@ export function CategoriesPage() {
         description={`${t("pos.categories.description")} ${t("pos.categories.branchScope", { branch: branchLabel })}`}
         action={
           canWriteCatalog ? (
-            <Button onClick={openCreate}>
+            <Button onClick={openCreateTop}>
               <Plus className="size-4" />
-              {t("pos.categories.add")}
+              {t("pos.categories.addTop")}
             </Button>
           ) : undefined
         }
       />
 
       <PosToolbar>
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-          <PosSearchBar
-            value={searchInput}
-            onChange={setSearchInput}
-            onSubmit={submitSearch}
-            onClear={resetSearch}
-            placeholder={t("pos.categories.searchPlaceholder")}
-            className="w-full sm:max-w-md sm:flex-1 lg:max-w-xl"
+        <PosSearchBar
+          value={searchInput}
+          onChange={setSearchInput}
+          onSubmit={submitSearch}
+          onClear={resetSearch}
+          placeholder={t("pos.categories.searchPlaceholder")}
+        />
+        <PosToolbarEnd>
+          <PosToolbarReset
+            disabled={!searchInput && !appliedSearch}
+            onClick={resetSearch}
           />
-          <PosFilterSelect
-            value={typeFilter}
-            options={TYPE_FILTERS}
-            onChange={setTypeFilter}
-            ariaLabel={t("pos.categories.filterByType")}
-            getLabel={(value) => t(`pos.filters.categoryType.${value}`)}
-            className="sm:w-44"
-          />
-        </div>
+        </PosToolbarEnd>
       </PosToolbar>
 
-      {query.isLoading && !query.data && <TableSkeleton />}
-      {query.isError && <ErrorState />}
-      {!query.isLoading && rows.length === 0 && (
+      {isLoading && <TableSkeleton rows={5} cols={1} />}
+      {isError && <ErrorState />}
+      {!isLoading && treeGroups.length === 0 && (
         <EmptyState message={t("pos.categories.empty")} />
       )}
 
-      {!query.isLoading && rows.length > 0 && (
-        <>
-          <PosRecordCardList>
-            {rows.map((row) => (
-              <PosRecordCard
-                key={row.id}
-                title={row.name}
-                subtitle={typeLabel(row.type)}
-                fields={[
-                  {
-                    label: t("pos.categories.parent"),
-                    value:
-                      row.type === "SUB"
-                        ? (parentNameById.get(row.parentId ?? "") ?? "-")
-                        : t("pos.categories.noParent"),
-                  },
-                ]}
-                actions={
-                  canWriteCatalog ? (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openEdit(row)}
-                      >
-                        {t("pos.common.edit")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() => setDeletingCategory(row)}
-                      >
-                        {t("pos.common.delete")}
-                      </Button>
-                    </>
-                  ) : undefined
-                }
-              />
-            ))}
-          </PosRecordCardList>
-
-          <PosDataTable className="hidden md:block">
-            <PosTable>
-              <PosTableHead>
-                <tr>
-                  <PosTableHeaderCell>
-                    {t("pos.categories.name")}
-                  </PosTableHeaderCell>
-                  <PosTableHeaderCell>
-                    {t("pos.categories.type")}
-                  </PosTableHeaderCell>
-                  <PosTableHeaderCell>
-                    {t("pos.categories.parent")}
-                  </PosTableHeaderCell>
-                  {canWriteCatalog && <PosTableHeaderCell />}
-                </tr>
-              </PosTableHead>
-              <PosTableBody>
-                {rows.map((row) => (
-                  <PosTableRow key={row.id}>
-                    <PosTableCell className="font-medium">{row.name}</PosTableCell>
-                    <PosTableCell>{typeLabel(row.type)}</PosTableCell>
-                    <PosTableCell>
-                      {row.type === "SUB"
-                        ? (parentNameById.get(row.parentId ?? "") ?? "-")
-                        : "—"}
-                    </PosTableCell>
-                    {canWriteCatalog && (
-                      <PosTableCell>
-                        <div className="flex justify-end gap-2">
-                          {renderRowActions(row)}
-                        </div>
-                      </PosTableCell>
-                    )}
-                  </PosTableRow>
-                ))}
-              </PosTableBody>
-            </PosTable>
-          </PosDataTable>
-        </>
+      {!isLoading && pagedGroups.length > 0 && (
+        <CategoryTreeList
+          groups={pagedGroups}
+          expandedIds={effectiveExpanded}
+          canWriteCatalog={canWriteCatalog}
+          onToggleExpand={toggleExpand}
+          onEditTop={openEditTop}
+          onEditSub={openEditSub}
+          onDelete={setDeletingCategory}
+          onCreateSub={handleCreateSub}
+          isCreatingSub={create.isPending}
+          searchQuery={appliedSearch}
+        />
       )}
 
-      <PosPagination
-        page={page}
-        totalPages={totalPages}
-        total={query.data?.meta.total}
-        limit={limit}
-        pageSizeOptions={PAGE_SIZE_OPTIONS.products}
-        onPageChange={setPage}
-        onPageSizeChange={setLimit}
-      />
+      {!isLoading && totalTopCount > 0 && (
+        <PosPagination
+          page={page}
+          totalPages={totalPages}
+          total={totalTopCount}
+          limit={limit}
+          pageSizeOptions={PAGE_SIZE_OPTIONS.products}
+          onPageChange={setPage}
+          onPageSizeChange={setLimit}
+        />
+      )}
 
-      {formOpen && canWriteCatalog && (
-        <CategoryFormModal
-          category={editingCategory}
+      {editTarget && canWriteCatalog && (
+        <CategoryNameModal
+          target={editTarget}
           isPending={create.isPending || update.isPending}
           error={create.error || update.error}
-          onClose={() => setFormOpen(false)}
-          onSubmit={(values) => {
-            const input = {
-              name: values.name.trim(),
-              type: values.type,
-              parentId:
-                values.type === "SUB" ? values.parentId?.trim() || null : null,
-            };
-            if (editingCategory) {
-              update.mutate(
-                {
-                  id: editingCategory.id,
-                  input: {
-                    name: input.name,
-                    ...(editingCategory.type === "SUB"
-                      ? { parentId: input.parentId }
-                      : {}),
-                  },
-                },
-                { onSuccess: () => setFormOpen(false) },
-              );
-            } else {
-              create.mutate(input, { onSuccess: () => setFormOpen(false) });
+          onClose={() => setEditTarget(null)}
+          onSubmit={(name) => {
+            if (editTarget.kind === "top") {
+              if (editTarget.category) {
+                update.mutate(
+                  { id: editTarget.category.id, input: { name } },
+                  { onSuccess: () => setEditTarget(null) },
+                );
+              } else {
+                create.mutate(
+                  { name, type: "TOP", parentId: null },
+                  { onSuccess: () => setEditTarget(null) },
+                );
+              }
+              return;
             }
+            update.mutate(
+              { id: editTarget.category.id, input: { name } },
+              { onSuccess: () => setEditTarget(null) },
+            );
           }}
         />
       )}
@@ -339,90 +338,79 @@ export function CategoriesPage() {
   );
 }
 
-function CategoryFormModal({
-  category,
+function CategoryNameModal({
+  target,
   isPending,
   error,
   onClose,
   onSubmit,
 }: {
-  category: Category | null;
+  target: EditTarget;
   isPending: boolean;
   error: unknown;
   onClose: () => void;
-  onSubmit: (values: CategoryFormValues) => void;
+  onSubmit: (name: string) => void;
 }) {
   const { t } = useTranslation();
-  const topCategories = useCategories("TOP");
-  const schema = useMemo(() => getCategorySchema(t), [t]);
-  const form = useForm<CategoryFormValues>({
+  const schema = useMemo(() => nameOnlySchema(t), [t]);
+  const isTop = target.kind === "top";
+  const isEditing = isTop ? Boolean(target.category) : true;
+
+  const form = useForm<NameFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: category
-      ? {
-          name: category.name,
-          type: category.type,
-          parentId: category.parentId ?? "",
-        }
-      : categoryFormDefaults,
+    defaultValues: {
+      name: isTop ? (target.category?.name ?? "") : target.category.name,
+    },
   });
 
-  const type = form.watch("type");
-  const isEditing = Boolean(category);
-
-  const topOptions =
-    topCategories.data?.items
-      .filter((item) => item.id !== category?.id)
-      .map((item) => ({ value: item.id, label: item.name })) ?? [];
+  const title = isTop
+    ? isEditing
+      ? t("pos.categories.editTopTitle")
+      : t("pos.categories.addTopTitle")
+    : t("pos.categories.editSubTitle");
 
   return (
     <PosModal
-      title={
-        isEditing ? t("pos.categories.editTitle") : t("pos.categories.addTitle")
-      }
+      title={title}
       onClose={onClose}
       closeLabel={t("pos.common.close")}
     >
       <Form {...form}>
         <form
           className="space-y-4"
-          onSubmit={form.handleSubmit(onSubmit)}
+          onSubmit={form.handleSubmit((values) =>
+            onSubmit(values.name.trim()),
+          )}
         >
           <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/15 px-3.5 py-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <FolderTree className="size-4" strokeWidth={1.75} />
             </span>
             <p className="text-sm text-muted-foreground">
-              {t("pos.categories.formHint")}
+              {isTop
+                ? t("pos.categories.topFormHint")
+                : t("pos.categories.subFormHint", {
+                    parent: target.kind === "sub" ? target.parentName : "",
+                  })}
             </p>
           </div>
+
+          {!isTop && target.kind === "sub" && (
+            <div className="rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-sm">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("pos.categories.parent")}
+              </span>
+              <p className="mt-1 font-medium text-foreground">
+                {target.parentName}
+              </p>
+            </div>
+          )}
 
           <FormTextField
             control={form.control}
             name="name"
             label={t("pos.categories.name")}
           />
-
-          {!isEditing && (
-            <FormSelect
-              control={form.control}
-              name="type"
-              label={t("pos.categories.type")}
-              options={[
-                { value: "TOP", label: t("pos.categories.typeTop") },
-                { value: "SUB", label: t("pos.categories.typeSub") },
-              ]}
-            />
-          )}
-
-          {(type === "SUB" || category?.type === "SUB") && (
-            <FormSelect
-              control={form.control}
-              name="parentId"
-              label={t("pos.categories.parent")}
-              options={topOptions}
-              placeholder={t("pos.categories.selectParent")}
-            />
-          )}
 
           <ApiErrorAlert error={error} />
 

@@ -25,7 +25,7 @@ export function Breadcrumb({ className }: { className?: string }) {
         aria-label="Breadcrumb"
         className={cn("min-w-0 sm:hidden", className)}
       >
-        <span className="block truncate text-sm font-semibold text-foreground">
+        <span className="block truncate text-[13.5px] font-semibold leading-none text-foreground">
           {current.label}
         </span>
       </nav>
@@ -34,29 +34,29 @@ export function Breadcrumb({ className }: { className?: string }) {
         aria-label="Breadcrumb"
         className={cn("hidden min-w-0 sm:flex sm:flex-1", className)}
       >
-        <ol className="flex min-w-0 items-center gap-1 overflow-hidden">
+        <ol className="flex min-w-0 items-center gap-0.5 overflow-hidden">
           {parents.map((crumb) => (
             <li
               key={crumb.path}
-              className="flex min-w-0 shrink items-center gap-1"
+              className="flex min-w-0 shrink items-center gap-0.5"
             >
               <button
                 type="button"
                 onClick={() => navigate(crumb.path)}
-                className="truncate rounded-md px-1.5 py-0.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="truncate rounded-md px-1.5 py-1 text-[13.5px] font-medium leading-none text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
               >
                 {crumb.label}
               </button>
               <ChevronRight
                 aria-hidden
-                className="size-3 shrink-0 text-muted-foreground/40"
+                className="size-3.5 shrink-0 text-muted-foreground/45"
               />
             </li>
           ))}
           <li className="min-w-0 truncate">
             <span
               aria-current="page"
-              className="block truncate text-sm font-semibold text-foreground"
+              className="block truncate px-1 py-1 text-[13.5px] font-semibold leading-none tracking-[-0.01em] text-foreground"
             >
               {current.label}
             </span>
@@ -74,9 +74,13 @@ function buildBreadcrumbs(
   const routeMap: Record<string, { labelKey: string; parent?: string }> = {
     "/dashboard": { labelKey: "sidebar.menu.dashboard" },
     "/sale": { labelKey: "pos.modules.sale", parent: "/dashboard" },
-    "/orders": { labelKey: "sidebar.menu.orders", parent: "/dashboard" },
+    "/orders": { labelKey: "pos.modules.currentOrder", parent: "/dashboard" },
+    "/orders/pending": {
+      labelKey: "pos.modules.pendingOrders",
+      parent: "/orders",
+    },
     "/orders/completed": {
-      labelKey: "sidebar.menu.completedOrders",
+      labelKey: "pos.modules.orderHistory",
       parent: "/orders",
     },
     "/stock": { labelKey: "pos.modules.stockList", parent: "/dashboard" },
