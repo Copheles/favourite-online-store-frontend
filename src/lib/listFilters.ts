@@ -24,6 +24,7 @@ export const PAYMENT_FILTERS: PaymentFilter[] = [
   "CASH",
   "KBZPAY",
   "WAVEPAY",
+  "AYAPAY",
   "CARD",
   "BANKING",
 ];

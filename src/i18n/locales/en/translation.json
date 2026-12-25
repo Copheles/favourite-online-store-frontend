@@ -267,6 +267,7 @@
         "CASH": "Cash",
         "KBZPAY": "KBZ Pay",
         "WAVEPAY": "Wave Pay",
+        "AYAPAY": "AYA Pay",
         "CARD": "Card",
         "BANKING": "Banking"
       },
@@ -658,7 +659,7 @@
     },
     "reports": {
       "saleDescription": "Aggregated product sales for the selected period.",
-      "summaryDescription": "Daily closing summary and cash in hand.",
+      "summaryDescription": "Daily closing summary and total amount.",
       "scopeThisBranch": "This branch",
       "scopeAllBranches": "All branches",
       "empty": "No report data found.",
@@ -679,6 +680,16 @@
       "orderCount": "Orders",
       "expenses": "Expenses",
       "cashInHand": "Cash in hand",
+      "cash": "Cash",
+      "totalAmount": "Total amount",
+      "paymentMethods": {
+        "CASH": "Cash",
+        "KBZPAY": "KPay",
+        "WAVEPAY": "Wave Pay",
+        "AYAPAY": "AYA Pay",
+        "CARD": "Card",
+        "BANKING": "Banking"
+      },
       "paymentBreakdown": "Payment breakdown",
       "expenseBreakdown": "Expense breakdown",
       "from": "From",

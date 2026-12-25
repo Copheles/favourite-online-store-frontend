@@ -95,6 +95,7 @@ function parseDraftPaymentType(raw: unknown): PaymentType {
     raw === "CASH" ||
     raw === "KBZPAY" ||
     raw === "WAVEPAY" ||
+    raw === "AYAPAY" ||
     raw === "CARD" ||
     raw === "BANKING"
   ) {

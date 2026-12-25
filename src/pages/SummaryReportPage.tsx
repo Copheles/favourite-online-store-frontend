@@ -41,6 +41,7 @@ const PAYMENT_ICONS: Record<PaymentType, LucideIcon> = {
   CASH: Banknote,
   KBZPAY: Smartphone,
   WAVEPAY: Smartphone,
+  AYAPAY: Smartphone,
   CARD: CreditCard,
   BANKING: Landmark,
 };
@@ -75,6 +76,12 @@ export function SummaryReportPage() {
   const paymentTotal =
     data?.paymentSummary.reduce((sum, item) => sum + toMoney(item.amount), 0) ??
     0;
+  // Total amount = sum of every payment method in the breakdown for the selected scope.
+  // Falls back to the client-side sum if the API response has no totalAmount.
+  const totalAmount =
+    data?.totalAmount !== undefined && data?.totalAmount !== null
+      ? toMoney(data.totalAmount)
+      : paymentTotal;
 
   return (
     <PosPageShell>
@@ -162,8 +169,8 @@ export function SummaryReportPage() {
             />
             <StatCard
               icon={Wallet}
-              label={t("pos.reports.cashInHand")}
-              value={formatMoney(data.cashInHand)}
+              label={t("pos.reports.totalAmount")}
+              value={formatMoney(totalAmount)}
               accent
             />
           </div>
@@ -224,7 +231,7 @@ export function SummaryReportPage() {
                 )}
                 <div className="rounded-lg bg-accent px-3 py-2.5">
                   <SummaryRow
-                    label={t("pos.reports.cashInHand")}
+                    label={t("pos.reports.cash")}
                     value={formatMoney(data.cashInHand)}
                     strong
                   />
@@ -276,7 +283,10 @@ export function SummaryReportPage() {
                     className="flex items-center justify-between rounded-lg bg-muted px-3 py-2.5 text-sm"
                   >
                     <span className="text-muted-foreground">
-                      {item.paymentType}
+                      {t(
+                        "pos.reports.paymentMethods." + item.paymentType,
+                        { defaultValue: item.paymentType },
+                      )}
                     </span>
                     <span className="font-semibold tabular-nums text-foreground">
                       {formatMoney(item.amount)}
@@ -339,6 +349,9 @@ function PaymentBar({
 }) {
   const { t } = useTranslation();
   const Icon = PAYMENT_ICONS[item.paymentType] ?? Wallet;
+  const label = t("pos.reports.paymentMethods." + item.paymentType, {
+    defaultValue: item.paymentType,
+  });
   const amount = toMoney(item.amount);
   const percent = total > 0 ? Math.round((amount / total) * 100) : 0;
 
@@ -351,7 +364,7 @@ function PaymentBar({
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">
-              {item.paymentType}
+              {label}
             </p>
             <p className="text-xs text-muted-foreground">
               {t("pos.reports.transactions", { count: item.count })}

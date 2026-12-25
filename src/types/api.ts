@@ -19,7 +19,7 @@ export interface CategoryRef {
 
 export type StockStatus = "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK";
 export type DisplayStockStatus = StockStatus | "NEGATIVE_STOCK";
-export type PaymentType = "CASH" | "KBZPAY" | "WAVEPAY" | "CARD" | "BANKING";
+export type PaymentType = "CASH" | "KBZPAY" | "WAVEPAY" | "AYAPAY" | "CARD" | "BANKING";
 export type OrderStatus = "COMPLETED" | "PROCESSING" | "CANCELLED";
 export type ProductType = "STOCK_CONTROL" | "NO_STOCK_CONTROL";
 export type Availability = "AVAILABLE" | "UNAVAILABLE";
@@ -336,6 +336,8 @@ export interface CashSummaryResponse {
   totalExpenses: number;
   expenseSummary: PaymentSummaryItem[];
   cashInHand: number;
+  /** Sum of every payment method in paymentSummary for the same scope. */
+  totalAmount?: number;
   paymentSummary: PaymentSummaryItem[];
 }
 

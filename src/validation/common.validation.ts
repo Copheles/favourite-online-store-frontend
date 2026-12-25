@@ -4,6 +4,7 @@ export const paymentTypeSchema = z.enum([
   "CASH",
   "KBZPAY",
   "WAVEPAY",
+  "AYAPAY",
   "CARD",
   "BANKING",
 ]);

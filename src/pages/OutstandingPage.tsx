@@ -53,7 +53,7 @@ import {
 } from "@/validation/filter.validation";
 import type { OutstandingItem, OutstandingOrder, PaymentType } from "@/types/api";
 
-const PAYMENT_OPTIONS: PaymentType[] = ["CASH", "KBZPAY", "WAVEPAY", "CARD", "BANKING"];
+const PAYMENT_OPTIONS: PaymentType[] = ["CASH", "KBZPAY", "WAVEPAY", "AYAPAY", "CARD", "BANKING"];
 
 export function OutstandingPage() {
   const { t } = useTranslation();

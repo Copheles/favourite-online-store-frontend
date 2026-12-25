@@ -91,6 +91,7 @@ const PAYMENT_OPTIONS: PaymentType[] = [
   "CASH",
   "KBZPAY",
   "WAVEPAY",
+  "AYAPAY",
   "CARD",
   "BANKING",
 ];

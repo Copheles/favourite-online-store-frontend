@@ -267,6 +267,7 @@
         "CASH": "Cash",
         "KBZPAY": "KBZ Pay",
         "WAVEPAY": "Wave Pay",
+        "AYAPAY": "AYA Pay",
         "CARD": "Card",
         "BANKING": "Banking"
       },
@@ -658,7 +659,7 @@
     },
     "reports": {
       "saleDescription": "ရွေးချယ်ထားသော ကာလအတွက် product sales report။",
-      "summaryDescription": "Daily closing summary နှင့် cash in hand။",
+      "summaryDescription": "Daily closing summary နှင့် total amount။",
       "scopeThisBranch": "ဤ branch",
       "scopeAllBranches": "Branch အားလုံး",
       "empty": "Report data မတွေ့ပါ။",
@@ -679,6 +680,16 @@
       "orderCount": "Orders",
       "expenses": "Expenses",
       "cashInHand": "Cash in hand",
+      "cash": "Cash",
+      "totalAmount": "Total amount",
+      "paymentMethods": {
+        "CASH": "Cash",
+        "KBZPAY": "KPay",
+        "WAVEPAY": "Wave Pay",
+        "AYAPAY": "AYA Pay",
+        "CARD": "Card",
+        "BANKING": "Banking"
+      },
       "paymentBreakdown": "Payment breakdown",
       "expenseBreakdown": "Expense breakdown",
       "from": "From",

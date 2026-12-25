@@ -66,7 +66,7 @@ function DatePicker({
         <Popover.Content
           align="start"
           sideOffset={6}
-          className="z-50 rounded-xl border border-border bg-popover p-0 text-popover-foreground shadow-lg outline-none animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2"
+          className="z-[70] rounded-xl border border-border bg-popover p-0 text-popover-foreground shadow-lg outline-none animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2"
         >
           <Calendar
             mode="single"

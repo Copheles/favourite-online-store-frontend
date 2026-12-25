@@ -61,6 +61,7 @@ const PAYMENT_OPTIONS: { value: PaymentType; label: string }[] = [
   { value: "CASH", label: "CASH" },
   { value: "KBZPAY", label: "KBZPAY" },
   { value: "WAVEPAY", label: "WAVEPAY" },
+  { value: "AYAPAY", label: "AYAPAY" },
   { value: "CARD", label: "CARD" },
   { value: "BANKING", label: "BANKING" },
 ];

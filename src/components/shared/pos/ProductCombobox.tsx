@@ -64,7 +64,7 @@ export function ProductCombobox({
         <Popover.Content
           align="start"
           sideOffset={4}
-          className="z-50 w-(--radix-popover-trigger-width) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
+          className="z-[70] w-(--radix-popover-trigger-width) overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md"
         >
           <div className="border-b border-border/60 p-2">
             <div className="relative">
