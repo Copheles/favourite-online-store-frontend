@@ -659,6 +659,8 @@
     "reports": {
       "saleDescription": "Aggregated product sales for the selected period.",
       "summaryDescription": "Daily closing summary and cash in hand.",
+      "scopeThisBranch": "This branch",
+      "scopeAllBranches": "All branches",
       "empty": "No report data found.",
       "product": "Product",
       "category": "Category",

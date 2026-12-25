@@ -659,6 +659,8 @@
     "reports": {
       "saleDescription": "ရွေးချယ်ထားသော ကာလအတွက် product sales report။",
       "summaryDescription": "Daily closing summary နှင့် cash in hand။",
+      "scopeThisBranch": "ဤ branch",
+      "scopeAllBranches": "Branch အားလုံး",
       "empty": "Report data မတွေ့ပါ။",
       "product": "Product",
       "category": "Category",

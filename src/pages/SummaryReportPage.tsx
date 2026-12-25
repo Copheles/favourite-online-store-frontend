@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslation } from "react-i18next";
@@ -25,8 +25,10 @@ import {
   posFilterControlClassName,
 } from "@/components/shared/pos/PosToolbar";
 import { TableSkeleton } from "@/components/shared/pos/TableSkeleton";
+import { useAuth } from "@/hooks/useAuth";
 import { useUrlStringParam } from "@/hooks/useUrlQuery";
 import { useCashSummary } from "@/hooks/useReports";
+import { isCoOwnerRole, isOwnerRole, isSuperAdminRole } from "@/types/auth";
 import { formatMoney, todayISO, toMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PaymentSummaryItem, PaymentType } from "@/types/api";
@@ -45,8 +47,14 @@ const PAYMENT_ICONS: Record<PaymentType, LucideIcon> = {
 
 export function SummaryReportPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const defaultDate = todayISO();
   const [date, setDate] = useUrlStringParam("date", defaultDate);
+  const canToggleAllBranches =
+    isSuperAdminRole(user?.role) ||
+    isOwnerRole(user?.role) ||
+    isCoOwnerRole(user?.role);
+  const [summaryScope, setSummaryScope] = useState<"branch" | "all">("branch");
 
   const filterSchema = useMemo(() => getDateFilterSchema(), []);
   const filterForm = useForm<DateFilterValues>({
@@ -58,7 +66,10 @@ export function SummaryReportPage() {
     filterForm.reset({ date });
   }, [date, filterForm]);
 
-  const query = useCashSummary({ date: date || defaultDate });
+  const query = useCashSummary({
+    date: date || defaultDate,
+    ...(canToggleAllBranches && summaryScope === "all" ? { scope: "all" } : {}),
+  });
   const data = query.data;
 
   const paymentTotal =
@@ -98,6 +109,34 @@ export function SummaryReportPage() {
           />
         </Form>
         <PosToolbarEnd>
+          {canToggleAllBranches && (
+            <div className="flex rounded-lg border border-border/70 bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setSummaryScope("branch")}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  summaryScope === "branch"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t("pos.reports.scopeThisBranch")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSummaryScope("all")}
+                className={cn(
+                  "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  summaryScope === "all"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t("pos.reports.scopeAllBranches")}
+              </button>
+            </div>
+          )}
           <PosToolbarReset
             disabled={date === defaultDate}
             onClick={() => setDate(defaultDate, { resetPage: false })}

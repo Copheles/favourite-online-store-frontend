@@ -55,8 +55,11 @@ export async function getSalesReport(
   return data;
 }
 
+export type CashSummaryScope = "branch" | "all";
+
 export interface CashSummaryParams {
   branchId?: string;
+  scope?: CashSummaryScope;
   date?: string;
   fromDate?: string;
   toDate?: string;
