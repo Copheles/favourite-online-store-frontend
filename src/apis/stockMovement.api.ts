@@ -78,6 +78,7 @@ export interface ListStockMovementsParams {
 export interface UpdateStockMovementBuyPriceInput {
   buyPrice: number;
   reason?: string;
+  branchId?: string;
 }
 
 export interface BuyPriceRecalculationSummary {
@@ -134,6 +135,7 @@ export interface UpdateManualStockOutAdjustmentInput {
   purchaseDate: string;
   note?: string | null;
   reason?: string;
+  branchId?: string;
 }
 
 export async function patchManualStockOutAdjustment(

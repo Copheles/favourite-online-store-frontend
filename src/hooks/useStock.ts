@@ -57,13 +57,22 @@ function invalidateStockAndReports(queryClient: ReturnType<typeof useQueryClient
 
 export function useStockMovementBuyPriceMutation() {
   const queryClient = useQueryClient();
+  const { currentBranchId } = useBranch();
 
   return useMutation({
-    mutationFn: (input: UpdateStockMovementBuyPriceInput & { movementId: string }) =>
-      patchStockMovementBuyPrice(input.movementId, {
+    mutationFn: (
+      input: UpdateStockMovementBuyPriceInput & {
+        movementId: string;
+        branchId?: string;
+      },
+    ) => {
+      const branchId = input.branchId ?? currentBranchId;
+      return patchStockMovementBuyPrice(input.movementId, {
         buyPrice: input.buyPrice,
         reason: input.reason,
-      }),
+        ...(branchId ? { branchId } : {}),
+      });
+    },
     onSuccess: () => {
       invalidateStockAndReports(queryClient);
     },
@@ -72,18 +81,25 @@ export function useStockMovementBuyPriceMutation() {
 
 export function useStockMovementManualOutMutation() {
   const queryClient = useQueryClient();
+  const { currentBranchId } = useBranch();
 
   return useMutation({
     mutationFn: (
-      input: UpdateManualStockOutAdjustmentInput & { movementId: string },
-    ) =>
-      patchManualStockOutAdjustment(input.movementId, {
+      input: UpdateManualStockOutAdjustmentInput & {
+        movementId: string;
+        branchId?: string;
+      },
+    ) => {
+      const branchId = input.branchId ?? currentBranchId;
+      return patchManualStockOutAdjustment(input.movementId, {
         buyPrice: input.buyPrice,
         quantity: input.quantity,
         purchaseDate: input.purchaseDate,
         note: input.note,
         reason: input.reason,
-      }),
+        ...(branchId ? { branchId } : {}),
+      });
+    },
     onSuccess: () => {
       invalidateStockAndReports(queryClient);
     },

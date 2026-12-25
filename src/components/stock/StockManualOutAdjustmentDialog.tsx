@@ -74,6 +74,7 @@ export function StockManualOutAdjustmentDialog({
     try {
       const result = await mutation.mutateAsync({
         movementId: movement.id,
+        branchId: movement.branchId,
         buyPrice: values.buyPrice,
         quantity: values.quantity,
         purchaseDate: values.purchaseDate,
