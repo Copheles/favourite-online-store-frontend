@@ -285,7 +285,7 @@ export interface SalesReportItem {
   productId: string;
   productName: string;
   productCode: string;
-  categoryName: string;
+  categoryName: string | null;
   unitPrice: number | null;
   discount: number | null;
   soldQty: number;
@@ -296,6 +296,12 @@ export interface SalesReportItem {
   estimatedProfit: number;
   /** totalCost / soldQty (0 when soldQty = 0); deprecated average display for integrations */
   averageBuyPrice: number;
+  /** Present on category-view rows. */
+  topCategoryId?: string | null;
+  /** Present on expanded subcategory rows. */
+  subCategoryId?: string | null;
+  /** Subcategory totals nested under a top-category row. */
+  children?: SalesReportItem[];
 }
 
 export interface SalesReportResponse {

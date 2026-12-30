@@ -700,7 +700,40 @@
       "tax": "Tax",
       "netSales": "Net sales",
       "transactions": "{{count}} txn",
-      "noPayments": "No payments recorded."
+      "noPayments": "No payments recorded.",
+      "period": "Period",
+      "showingRange": "Showing {{from}} – {{to}}",
+      "apply": "Apply",
+      "updating": "Updating…",
+      "searchPlaceholder": "Search products by name or code...",
+      "customDateRange": "Custom date range",
+      "customDateRangeHint": "Choose the From and To dates, then apply.",
+      "changeCustomDates": "Change dates",
+      "customDatesRequired": "Choose both From and To dates.",
+      "invalidCustomRange": "To date must be on or after From date.",
+      "topCategoryRow": "Top category",
+      "subCategoryRow": "Sub category",
+      "subCategories": "Sub categories",
+      "searchProduct": "Search product",
+      "expandHint": "Click a top category to see its sub categories",
+      "topCategoryColumn": "Top category",
+      "sortedByNet": "Sorted by {{field}}, {{order}}",
+      "sortDesc": "highest first",
+      "sortAsc": "lowest first",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "periods": {
+        "today": "Today",
+        "this_month": "This month",
+        "last_month": "Last month",
+        "this_year": "This year",
+        "last_year": "Last year",
+        "custom": "Custom"
+      },
+      "views": {
+        "product": "Product",
+        "category": "Category"
+      }
     },
     "settings": {
       "description": "Manage your account and staff.",

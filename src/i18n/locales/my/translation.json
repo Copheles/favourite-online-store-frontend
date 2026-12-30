@@ -700,7 +700,40 @@
       "tax": "Tax",
       "netSales": "Net sales",
       "transactions": "{{count}} txn",
-      "noPayments": "No payments recorded."
+      "noPayments": "No payments recorded.",
+      "period": "ကာလ",
+      "showingRange": "{{from}} – {{to}} ကို ပြသနေသည်",
+      "apply": "Apply",
+      "updating": "Update လုပ်နေသည်…",
+      "searchPlaceholder": "Product အမည် သို့မဟုတ် ကုဒ်ဖြင့် ရှာရန်...",
+      "customDateRange": "Custom ရက်အပိုင်းအခြား",
+      "customDateRangeHint": "From နှင့် To ရက်ကို ရွေးပြီး Apply နှိပ်ပါ။",
+      "changeCustomDates": "ရက် ပြောင်းရန်",
+      "customDatesRequired": "From နှင့် To ရက်နှစ်ခုလုံး ရွေးပါ။",
+      "invalidCustomRange": "To ရက်သည် From ရက်ထက် စော၍ မရပါ။",
+      "topCategoryRow": "Top category",
+      "subCategoryRow": "Sub category",
+      "subCategories": "Sub categories",
+      "searchProduct": "Product ရှာရန်",
+      "expandHint": "Sub category များကို ကြည့်ရန် top category ကို နှိပ်ပါ",
+      "topCategoryColumn": "Top category",
+      "sortedByNet": "{{field}} အလိုက် {{order}} စီထားသည်",
+      "sortDesc": "အများဆုံး အရင်",
+      "sortAsc": "အနည်းဆုံး အရင်",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "periods": {
+        "today": "ဒီနေ့",
+        "this_month": "ဒီလ",
+        "last_month": "ပြီးခဲ့သောလ",
+        "this_year": "ဒီနှစ်",
+        "last_year": "ပြီးခဲ့သောနှစ်",
+        "custom": "Custom"
+      },
+      "views": {
+        "product": "Product",
+        "category": "Category"
+      }
     },
     "settings": {
       "description": "Manage your account and staff.",
