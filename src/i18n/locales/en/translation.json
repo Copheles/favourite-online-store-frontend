@@ -703,6 +703,7 @@
       "noPayments": "No payments recorded.",
       "period": "Period",
       "showingRange": "Showing {{from}} – {{to}}",
+      "showingRangeSingle": "Showing {{date}}",
       "apply": "Apply",
       "updating": "Updating…",
       "searchPlaceholder": "Search products by name or code...",

@@ -703,6 +703,7 @@
       "noPayments": "No payments recorded.",
       "period": "ကာလ",
       "showingRange": "{{from}} – {{to}} ကို ပြသနေသည်",
+      "showingRangeSingle": "{{date}} ကို ပြသနေသည်",
       "apply": "Apply",
       "updating": "Update လုပ်နေသည်…",
       "searchPlaceholder": "Product အမည် သို့မဟုတ် ကုဒ်ဖြင့် ရှာရန်...",

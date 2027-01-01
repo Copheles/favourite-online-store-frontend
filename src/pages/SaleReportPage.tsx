@@ -298,7 +298,7 @@ function SortableHeader({
 
 export function SaleReportPage() {
   const { t } = useTranslation();
-  const defaultPeriod: SaleReportPeriod = "this_month";
+  const defaultPeriod: SaleReportPeriod = "today";
   const defaultRange = resolveSaleReportPeriodRange(defaultPeriod);
 
   const [page, setPage] = useUrlPage();
@@ -523,10 +523,15 @@ export function SaleReportPage() {
     });
   }
 
-  const showingLabel = t("pos.reports.showingRange", {
-    from: formatISODateDisplay(fromDate),
-    to: formatISODateDisplay(toDate),
-  });
+  const showingLabel =
+    fromDate === toDate
+      ? t("pos.reports.showingRangeSingle", {
+          date: formatISODateDisplay(fromDate),
+        })
+      : t("pos.reports.showingRange", {
+          from: formatISODateDisplay(fromDate),
+          to: formatISODateDisplay(toDate),
+        });
 
   return (
     <PosPageShell>
