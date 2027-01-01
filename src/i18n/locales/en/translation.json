@@ -450,6 +450,8 @@
         "amountDue": "Amount due",
         "submit": "Save changes",
         "successToast": "Order updated.",
+        "orderDate": "Order date",
+        "invalidOrderDate": "Select a valid order date.",
         "itemsRequired": "Add at least one item to the order.",
         "noChanges": "Change at least one item before submitting.",
         "sourceCustomer": "Original order customer: {{name}}",

@@ -18,8 +18,11 @@ import {
   findNewlyOverStockExchangeProductIds,
   getExchangeStockOverages,
   hasExchangeChanges,
+  serializeItems,
+  isValidOrderDateInput,
   patchExchangeLine,
   syncExchangeLineStock,
+  toOrderDateInputValue,
   type ExchangeCartLine,
 } from "@/lib/exchange-order";
 import { usePosProducts } from "@/hooks/usePos";
@@ -71,6 +74,10 @@ export function ExchangeOrderModal({
   const [deliveryFee, setDeliveryFee] = useState(String(orderTotals.deliveryFee));
   const [taxAmount, setTaxAmount] = useState(String(orderTotals.taxAmount));
   const [notes, setNotes] = useState(order.notes ?? "");
+  const initialOrderDate = toOrderDateInputValue(order);
+  const [orderDate, setOrderDate] = useState(initialOrderDate);
+  const initialPaymentType: PaymentType =
+    order.payments?.[0]?.paymentType ?? order.payment?.paymentType ?? "CASH";
   const [paidManuallyEdited, setPaidManuallyEdited] = useState(false);
   const stockWarningToastShown = useRef(new Set<string>());
   const productStockQuery = usePosProducts({ limit: 500 });
@@ -107,9 +114,31 @@ export function ExchangeOrderModal({
     [finalItems, orderDiscountNum, deliveryFeeNum, taxAmountNum],
   );
 
+  // Keep the recorded paid amount while the order's amounts are unchanged, so a
+  // date-only (or customer/notes-only) edit does not turn a partial payment into
+  // a full payment. Once items or settlement amounts change, paid follows the
+  // new amount due, as before.
+  const originalPaidTotal = toMoney(
+    order.paidTotal ?? order.payments?.[0]?.paidAmount ?? order.payment?.paidAmount ?? 0,
+  );
+  const amountsUnchanged =
+    serializeItems(finalItems) ===
+      serializeItems(
+        order.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          unitPrice: toMoney(item.unitPrice),
+          discount: toMoney(item.discount),
+        })),
+      ) &&
+    orderDiscountNum === orderTotals.orderDiscount &&
+    deliveryFeeNum === orderTotals.deliveryFee &&
+    taxAmountNum === orderTotals.taxAmount;
   const effectivePaidAmount = paidManuallyEdited
     ? paidAmount
-    : String(settlement.netTotal);
+    : amountsUnchanged
+      ? String(originalPaidTotal)
+      : String(settlement.netTotal);
   const paidNum = Number(effectivePaidAmount) || 0;
 
   const applyLinesUpdate = useCallback(
@@ -160,15 +189,27 @@ export function ExchangeOrderModal({
       taxAmount: taxAmountNum,
       paidAmount: paidNum,
       notes,
+      orderDate,
     }),
-    [customerId, orderDiscountNum, deliveryFeeNum, taxAmountNum, paidNum, notes],
+    [
+      customerId,
+      orderDiscountNum,
+      deliveryFeeNum,
+      taxAmountNum,
+      paidNum,
+      notes,
+      orderDate,
+    ],
   );
 
   let validationError: string | null = null;
   if (finalItems.length === 0) {
     validationError = t("pos.orders.exchange.itemsRequired");
+  } else if (!isValidOrderDateInput(orderDate)) {
+    validationError = t("pos.orders.exchange.invalidOrderDate");
   } else if (
-    !hasExchangeChanges(order, displayLines, formSnapshot, paidManuallyEdited)
+    !hasExchangeChanges(order, displayLines, formSnapshot, paidManuallyEdited) &&
+    paymentType === initialPaymentType
   ) {
     validationError = t("pos.orders.exchange.noChanges");
   } else {
@@ -210,9 +251,7 @@ export function ExchangeOrderModal({
   }
 
   function adjustPaidAmount(delta: number) {
-    const current = paidManuallyEdited
-      ? Number(paidAmount) || 0
-      : settlement.netTotal;
+    const current = Number(effectivePaidAmount) || 0;
     setPaidManuallyEdited(true);
     setPaidAmount(String(toMoney(Math.max(0, current + delta))));
   }
@@ -273,6 +312,7 @@ export function ExchangeOrderModal({
       deliveryFee: deliveryFeeNum,
       taxAmount: taxAmountNum,
       notes: notes.trim() || null,
+      ...(orderDate !== initialOrderDate ? { orderDate } : {}),
     });
   }
 
@@ -303,6 +343,24 @@ export function ExchangeOrderModal({
             walkInLabel={t("pos.sale.walkIn")}
             placeholder={t("pos.members.searchPlaceholder")}
           />
+        </section>
+
+        <section className="space-y-2 rounded-xl border border-border/70 px-4 py-3">
+          <label
+            htmlFor="exchange-order-date"
+            className="text-xs font-semibold text-muted-foreground"
+          >
+            {t("pos.orders.exchange.orderDate")}
+          </label>
+          <div className="sm:max-w-xs">
+            <Input
+              id="exchange-order-date"
+              type="date"
+              value={orderDate}
+              onChange={(event) => setOrderDate(event.target.value)}
+              disabled={saving}
+            />
+          </div>
         </section>
 
         <section className="space-y-3">

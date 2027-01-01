@@ -195,6 +195,8 @@ export interface ExchangeOrderInput {
   deliveryFee?: number;
   taxAmount?: number;
   notes?: string | null;
+  /** YYYY-MM-DD. Omitted = keep the current order date. */
+  orderDate?: string;
 }
 
 export interface OrderReceipt {

@@ -1,5 +1,5 @@
-import { toMoney } from "@/lib/format";
-import { getOrderCustomerId, getOrderTotals } from "@/lib/order";
+import { toISODateString, toMoney } from "@/lib/format";
+import { getOrderCustomerId, getOrderDate, getOrderTotals } from "@/lib/order";
 import type { ExchangeOrderInput, OrderDetail, PosProduct } from "@/types/api";
 
 export type ExchangeCartLine =
@@ -36,6 +36,8 @@ export type ExchangeFormSnapshot = {
   taxAmount: number;
   paidAmount: number;
   notes: string;
+  /** YYYY-MM-DD */
+  orderDate?: string;
 };
 
 export type ExchangeLineMatchKey = {
@@ -403,7 +405,7 @@ export function computeOrderEditTotals(
   return { subtotal, itemDiscount, netTotal };
 }
 
-function serializeItems(items: ExchangeOrderInput["items"]): string {
+export function serializeItems(items: ExchangeOrderInput["items"]): string {
   return JSON.stringify(
     [...items]
       .map((item) => ({
@@ -445,9 +447,54 @@ export function hasExchangeChanges(
     form.deliveryFee !== totals.deliveryFee ||
     form.taxAmount !== totals.taxAmount;
   const notesChanged = form.notes.trim() !== (order.notes?.trim() ?? "");
+  const orderDateChanged =
+    form.orderDate !== undefined &&
+    form.orderDate !== "" &&
+    form.orderDate !== toOrderDateInputValue(order);
   const paidChanged =
     paidManuallyEdited ||
     form.paidAmount !== toMoney(order.paidTotal ?? order.payment?.paidAmount ?? 0);
 
-  return settlementChanged || customerChanged || notesChanged || paidChanged;
+  return (
+    settlementChanged ||
+    customerChanged ||
+    notesChanged ||
+    paidChanged ||
+    orderDateChanged
+  );
+}
+
+/**
+ * The order's business date as a YYYY-MM-DD value for a date input.
+ * The API returns orderDate as an ISO timestamp of Myanmar midnight
+ * (e.g. 2026-12-10T17:30:00.000Z for 2026-12-11), so the calendar day is read
+ * with local getters instead of slicing the UTC string, which would shift the
+ * day back by one.
+ */
+export function toOrderDateInputValue(order: {
+  date?: string;
+  orderDate?: string;
+  createdAt?: string;
+}): string {
+  const raw = getOrderDate(order);
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return toISODateString(parsed);
+}
+
+/** True when value is a real calendar day written as YYYY-MM-DD. */
+export function isValidOrderDateInput(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
 }
